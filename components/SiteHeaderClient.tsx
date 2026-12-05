@@ -4,16 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { navItems } from "@/lib/site";
 
 type Props = {
+  navItems: { href: string; label: string }[];
+  siteName: string;
   /** Transparent header with white links, for placing over the Home hero gradient. */
   dark?: boolean;
   ctaHref?: string;
   ctaLabel?: string;
 };
 
-export default function SiteHeader({ dark = false, ctaHref = "/#contact", ctaLabel = "Get in touch" }: Props) {
+export default function SiteHeaderClient({ navItems, siteName, dark = false, ctaHref = "/#contact", ctaLabel = "Get in touch" }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -21,7 +22,7 @@ export default function SiteHeader({ dark = false, ctaHref = "/#contact", ctaLab
     <header className={`site-header${dark ? " site-header--dark" : ""}`}>
       <nav aria-label="Main" className="container nav">
         <Link href="/" className="nav-logo">
-          <Image src={dark ? "/images/wecan-logo-white.png" : "/images/wecan-logo.png"} alt="We Can Social Innovators" width={1030} height={406} priority />
+          <Image src={dark ? "/images/wecan-logo-white.png" : "/images/wecan-logo.png"} alt={siteName} width={669} height={662} priority />
         </Link>
         <button
           type="button"

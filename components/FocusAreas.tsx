@@ -1,27 +1,27 @@
 import Link from "next/link";
-import { focusAreas } from "@/lib/data";
+import { formatLives, getSite } from "@/lib/cms";
+import { ed } from "@/lib/edit";
 
 /**
- * Accordion of seven panels. Hover or keyboard focus widens one and reveals its projects;
+ * Accordion of seven panels. Hover or keyboard focus widens one and reveals its programs;
  * the first panel is open until another is chosen. All state is CSS (see .focus-panel in globals.css),
  * so it needs no client JavaScript. On phones the panels stack, fully open.
  */
-export default function FocusAreas() {
+export default async function FocusAreas() {
+  const { focusAreas, homePage } = await getSite();
   return (
     <section className="container section">
-      <div className="section-head">
+      <div {...ed("homePage", homePage.id)} className="section-head">
         <div className="stack" style={{ gap: 14 }}>
-          <p className="eyebrow">What we work on</p>
-          <h2 className="h2">Seven focus areas</h2>
+          <p className="eyebrow">{homePage.focusEyebrow}</p>
+          <h2 className="h2">{homePage.focusTitle}</h2>
         </div>
-        <p className="muted" style={{ maxWidth: "44ch" }}>
-          Where our programmes concentrate. Hover or tap an area to see the projects behind it.
-        </p>
+        <p className="muted" style={{ maxWidth: "44ch" }}>{homePage.focusText}</p>
       </div>
 
       <ul className="focus-panels">
         {focusAreas.map((f) => (
-          <li key={f.name} className="focus-panel" tabIndex={0} style={{ ["--tint" as string]: f.tint }}>
+          <li key={f.name} {...ed("focusAreas", f.id)} className="focus-panel" tabIndex={0} style={{ ["--tint" as string]: f.tint }}>
             <span className="fp-label" aria-hidden="true">{f.short}</span>
 
             <div className="fp-open">
@@ -32,11 +32,23 @@ export default function FocusAreas() {
               </span>
               <h3 className="fp-name">{f.name}</h3>
               <p className="fp-fact">{f.fact}</p>
-              <div className="fp-chips">
-                {f.projects.map((p) => (
-                  <Link key={p.id} href={`/our-work#${p.id}`} className="fp-chip">{p.name} →</Link>
-                ))}
-              </div>
+              {f.programs.length ? (
+                <ul className="fp-programs">
+                  {f.programs.map((x) => (
+                    <li key={x.id}>
+                      <Link href={`/our-work/${x.projectId}#program-${x.id}`} className="fp-program">
+                        <span className="fp-program-name">{x.name}</span>
+                        <span className="fp-program-meta">
+                          {x.projectName}
+                          {x.lives != null && <> · <strong>{formatLives(x.lives)}</strong> lives touched</>}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="fp-empty">{homePage.focusEmpty}</p>
+              )}
             </div>
           </li>
         ))}

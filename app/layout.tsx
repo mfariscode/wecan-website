@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Instrument_Sans, Plus_Jakarta_Sans } from "next/font/google";
+import EditBridge from "@/components/EditBridge";
+import { getSite } from "@/lib/cms";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -20,14 +22,13 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "We Can Social Innovators",
-    template: "%s · We Can Social Innovators",
-  },
-  description:
-    "Young social innovators from RGNIYD working with elected leaders and local governments to design and run social programmes across Kerala.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteText, homePage } = await getSite();
+  return {
+    title: { default: homePage.seoTitle || siteText.siteName, template: `%s · ${siteText.siteName}` },
+    description: homePage.seoDescription || siteText.siteDescription,
+  };
+}
 
 export default function RootLayout({
   children,
@@ -36,7 +37,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${jakarta.variable} ${instrument.variable} ${plexMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <EditBridge />
+      </body>
     </html>
   );
 }

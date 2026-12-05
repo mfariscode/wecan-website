@@ -1,96 +1,90 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import { Headlines } from "@/components/MediaSections";
+import PageHero from "@/components/PageHero";
 import SiteFooter from "@/components/SiteFooter";
-import SiteHeader from "@/components/SiteHeader";
-import { campaignBodies, mediaBodies, mediaLeaders, mediaServices } from "@/lib/data";
-import { contact, initials } from "@/lib/site";
+import { getSite } from "@/lib/cms";
+import { ed } from "@/lib/edit";
 
-export const metadata: Metadata = {
-  title: "Media & PR",
-  description: "Media management, public relations and election campaigns for MLAs and local self-government bodies in Kerala.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { mediaPage } = await getSite();
+  return { title: mediaPage.seoTitle, description: mediaPage.seoDescription };
+}
 
-export default function MediaPR() {
+export default async function MediaPR() {
+  const { campaignBodies, mediaBodies, mediaLeaders, mediaPage, mediaServices, contact } = await getSite();
   return (
     <>
-      <SiteHeader />
       <main>
-        <section className="container page-hero" style={{ paddingBottom: 64 }}>
-          <div className="stack" style={{ flex: "1.1 1 460px", gap: 22 }}>
-            <p className="eyebrow" style={{ color: "var(--blue)" }}>Media management &amp; public relations</p>
-            <h1 className="h1" style={{ fontSize: "clamp(42px, 5.4vw, 72px)" }}>Strategic communication for leaders and local bodies</h1>
-            <p className="lead" style={{ maxWidth: "54ch" }}>
-              We have built the public image of MLAs and local self-government bodies across Kerala, from daily media
-              relations to high-impact election campaigns. Our work connects leaders with the people they serve.
-            </p>
-          </div>
-          <div style={{ flex: "1 1 440px" }}>
-            <Image src="/images/press-conference.jpg" alt="Press conference announcing a We Can programme" width={1400} height={788} priority className="photo" style={{ aspectRatio: "16 / 11", height: "auto", borderRadius: 28 }} sizes="(max-width: 1000px) 100vw, 560px" />
-          </div>
-        </section>
+        <PageHero
+          copyProps={ed("mediaPage", mediaPage.id)}
+          visual={<div className="ph-big"><strong>50+</strong><span>Organisations nationwide trust us</span></div>}
+        >
+          <p className="ph-eyebrow">{mediaPage.eyebrow}</p>
+          <h1 className="ph-title">{mediaPage.title}</h1>
+          <p className="ph-lead">{mediaPage.lead}</p>
+        </PageHero>
 
-        <section className="band-white">
-          <div className="container grid" style={{ paddingBlock: 80, ["--min" as string]: "240px" }}>
+        <section className="container section">
+          <div className="stack" style={{ gap: 16, marginBottom: 56 }}>
+            <p className="eyebrow">What we do</p>
+            <h2 className="h2">Four ways we build public trust</h2>
+          </div>
+          <div className="svc">
             {mediaServices.map((s) => (
-              <div key={s.title} className="stack" style={{ borderTop: "2px solid var(--blue)", paddingTop: 18, gap: 8 }}>
-                <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 22 }}>{s.title}</span>
-                <span className="muted" style={{ fontSize: 16 }}>{s.body}</span>
+              <div key={s.id} {...ed("mediaServices", s.id)}>
+                <b>{s.title}</b>
+                <span>{s.body}</span>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="container section stack" style={{ gap: 56 }}>
-          <h2 className="h2">Key projects and clients</h2>
-
-          <div className="stack">
-            <h3 className="eyebrow" style={{ color: "var(--muted)", fontWeight: 500 }}>Leaders &amp; representatives</h3>
-            <div className="grid" style={{ ["--min" as string]: "250px", gap: 14 }}>
-              {mediaLeaders.map((l) => (
-                <div key={l.name} className="card" style={{ flexDirection: "row", alignItems: "center", padding: 22, borderRadius: 18 }}>
-                  <span className="avatar avatar--blue" aria-hidden="true">{initials(l.name.replace("Adv. ", ""))}</span>
-                  <span className="person">
-                    <strong>{l.name}</strong>
-                    <span>{l.role}</span>
-                  </span>
-                </div>
-              ))}
+        <section className="band-white">
+          <div className="container section">
+            <div className="stack" style={{ gap: 16, marginBottom: 56 }}>
+              <p className="eyebrow">Clients</p>
+              <h2 {...ed("mediaPage", mediaPage.id)} className="h2">{mediaPage.clientsTitle}</h2>
             </div>
-          </div>
-
-          <div className="stack">
-            <h3 className="eyebrow" style={{ color: "var(--muted)", fontWeight: 500 }}>Government bodies &amp; institutions</h3>
-            <div className="grid" style={{ ["--min" as string]: "300px", gap: 14 }}>
-              {mediaBodies.map((b) => (
-                <div key={b.name} className="stack" style={{ background: "var(--ink)", borderRadius: 18, padding: 26, gap: 8 }}>
-                  <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 22, color: "#fff" }}>{b.name}</span>
-                  <span className="mono" style={{ fontSize: 13, color: "var(--teal-glow)" }}>{b.work}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="split" style={{ gap: 32, background: "var(--blue-soft)", borderRadius: 28, padding: "40px max(24px, 3vw)" }}>
-            <div className="stack" style={{ flex: "1 1 360px", gap: 12 }}>
-              <h3 className="h3" style={{ fontSize: 30, lineHeight: 1.1 }}>Election campaigning &amp; candidate profiling</h3>
-              <p style={{ color: "var(--ink-2)", maxWidth: "50ch" }}>Extensive video campaigns and candidate profiles for LSGD elections across Kerala.</p>
-            </div>
-            <div className="chip-row" style={{ flex: "1 1 360px", gap: 10, alignContent: "center" }}>
-              {campaignBodies.map((c) => (
-                <span key={c} style={{ background: "#fff", borderRadius: 999, padding: "10px 18px", fontWeight: 600 }}>{c}</span>
-              ))}
+            <div className="client-cols">
+              <div>
+                <h3 {...ed("mediaPage", mediaPage.id)} className="label" style={{ marginBottom: 12 }}>{mediaPage.leadersTitle}</h3>
+                {mediaLeaders.map((l) => (
+                  <div key={l.id} {...ed("mediaLeaders", l.id)} className="client-row"><strong>{l.name}</strong><span>{l.role}</span></div>
+                ))}
+                <div className="client-end" />
+              </div>
+              <div>
+                <h3 {...ed("mediaPage", mediaPage.id)} className="label" style={{ marginBottom: 12 }}>{mediaPage.bodiesTitle}</h3>
+                {mediaBodies.map((b) => (
+                  <div key={b.id} {...ed("mediaBodies", b.id)} className="client-row"><strong>{b.name}</strong><span>{b.work}</span></div>
+                ))}
+                <div className="client-end" />
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="container" style={{ paddingBottom: 96 }}>
-          <div className="cta cta--blue">
-            <div>
-              <h2>Plan your next campaign with us</h2>
-              <p>Call {contact.phone} or write to {contact.email}</p>
+        <Headlines seeAll={false} />
+
+        <section className="band-dark">
+          <div className="container section">
+            <div {...ed("mediaPage", mediaPage.id)} className="stack" style={{ gap: 16, maxWidth: 720 }}>
+              <p className="eyebrow eyebrow--light">Campaigns</p>
+              <h2 className="h2" style={{ color: "#fff" }}>{mediaPage.campaignTitle}</h2>
+              <p style={{ color: "var(--on-dark-muted)", fontSize: 19 }}>{mediaPage.campaignText}</p>
             </div>
-            <Link href="/#contact" className="btn btn-white">Send us a message</Link>
+            <p className="camp-names">{campaignBodies.map((c) => c.name).join(" · ")}</p>
+          </div>
+        </section>
+
+        <section className="container section">
+          <div className="cta">
+            <div {...ed("mediaPage", mediaPage.id)}>
+              <h2>{mediaPage.ctaTitle}</h2>
+              <p style={{ marginTop: 16 }}>Call {contact.phone} or write to {contact.email}</p>
+            </div>
+            <Link href="/#contact" className="btn btn-primary">{mediaPage.ctaButton}</Link>
           </div>
         </section>
       </main>

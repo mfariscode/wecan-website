@@ -1,17 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
-import { projectGroups, projectImg, projects, type BodyKind } from "@/lib/data";
+import { type Project } from "@/lib/cms";
+import { ed } from "@/lib/edit";
 
-export default function ProjectList() {
-  const [filter, setFilter] = useState<BodyKind | "all">("all");
+export default function ProjectList({ projects, projectGroups }: { projects: Project[]; projectGroups: { key: string; label: string }[] }) {
+  const [filter, setFilter] = useState<string>("all");
   const shown = filter === "all" ? projects : projects.filter((p) => p.kind === filter);
 
   return (
     <>
       <div role="group" aria-label="Filter projects" className="filters">
-        <span className="eyebrow" style={{ color: "var(--muted)", marginRight: 6 }}>Show</span>
         {projectGroups.map((g) => (
           <button
             key={g.key}
@@ -30,30 +31,15 @@ export default function ProjectList() {
 
       <div className="project-grid">
         {shown.map((p) => (
-          // tabIndex lets a tap focus the card on phones, which triggers the poster pan.
-          <article key={p.id} id={p.id} className="project-card" tabIndex={0}>
-            <div className="project-poster">
-              <Image
-                src={projectImg(p.id)}
-                alt={`${p.name} poster featuring ${p.lead}`}
-                fill
-                sizes="(max-width: 600px) 100vw, 260px"
-              />
-              <span className="project-num">No. {String(projects.indexOf(p) + 1).padStart(2, "0")}</span>
+          <Link key={p.id} id={p.id} href={`/our-work/${p.id}`} {...ed("projects", p.id)} className="pt">
+            <div className="pt-img">
+              <Image src={p.img} alt={`${p.name} poster featuring ${p.lead}`} fill sizes="(max-width: 1000px) 50vw, 280px" />
             </div>
-            <div className="project-info">
-              <span className="body-tag">{p.body}</span>
-              <h2>{p.name}</h2>
-              <div className="stack" style={{ gap: 0, lineHeight: 1.35 }}>
-                <span style={{ fontWeight: 600, fontSize: 16 }}>{p.place}</span>
-                <span className="muted" style={{ fontSize: 14 }}>{p.lead}</span>
-              </div>
-              <p>{p.text}</p>
-              <div className="chip-row" style={{ marginTop: "auto", paddingTop: 6 }}>
-                {p.facts.map((f) => <span key={f} className="fact">{f}</span>)}
-              </div>
-            </div>
-          </article>
+            <span className="label">{p.place}</span>
+            <h2>{p.name}</h2>
+            <p className="lead-by">{p.lead}</p>
+            {p.facts[0] && <p className="pt-facts">{p.facts[0]}</p>}
+          </Link>
         ))}
       </div>
     </>

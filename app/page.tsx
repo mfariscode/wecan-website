@@ -2,93 +2,75 @@ import Image from "next/image";
 import Link from "next/link";
 import ContactForm from "@/components/ContactForm";
 import FocusAreas from "@/components/FocusAreas";
-import Marquee from "@/components/Marquee";
-import { GalleryMarquee, Headlines, PartnerLogos, Team, Testimonials, VisualStories } from "@/components/MediaSections";
+import { PartnerLogos, Testimonials } from "@/components/MediaSections";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { posterOrder, projectImg, projects, regions, stages, stats } from "@/lib/data";
-import { contact } from "@/lib/site";
+import { fill, getSite } from "@/lib/cms";
+import { ed } from "@/lib/edit";
 
-const posters = posterOrder.map((id) => projects.find((p) => p.id === id)!);
-
-export default function Home() {
+export default async function Home() {
+  const { contact, homePage, posters, regions, siteText, stages, stats } = await getSite();
   return (
     <>
       {/* Nav + hero share the animated gradient */}
-      <section className="hero">
+      <div className="hero">
         <div className="blob blob-a" aria-hidden="true" />
-        <div className="blob blob-b" aria-hidden="true" />
+        <div className="grain" aria-hidden="true" />
         <SiteHeader dark />
         <div className="container hero-body">
-          <div className="hero-copy">
+          <div className="hero-copy" {...ed("homePage", homePage.id)}>
             <p className="hero-pill rise">
               <span className="pulse-dot" aria-hidden="true" />
-              Young social innovators · RGNIYD alumni · Kerala
+              {homePage.heroPill}
             </p>
             <h1 className="hero-title rise d1">
-              Empowering change for <span className="shine">progressive</span> impact.
+              {homePage.heroTitleStart} <span className="shine">{homePage.heroTitleEm}</span> {homePage.heroTitleEnd}
             </h1>
-            <p className="hero-lead rise d2">
-              We Can works with elected leaders and local governments to design and run social programmes that reach
-              students, families and whole constituencies across Kerala.
-            </p>
+            <p className="hero-lead rise d2">{homePage.heroLead}</p>
             <div className="btn-row rise d3" style={{ paddingTop: 8 }}>
-              <Link href="/our-work" className="btn btn-white">See our 25 projects</Link>
-              <Link href="/internship" className="btn btn-ghost-light">Join an internship</Link>
-            </div>
-          </div>
-          <div className="hero-media rise d4">
-            <div className="float">
-              <Image
-                src="/images/hero-palakkad.jpg"
-                alt="Students gathered for the Smart Brigade programme at a higher secondary school in Palakkad"
-                width={1400}
-                height={1050}
-                priority
-                sizes="(max-width: 1000px) 100vw, 600px"
-              />
-            </div>
-            <div className="photo-chip">
-              <span className="label">Palakkad LAC</span>
-              <strong>Smart Brigade · 500+ students across 39 schools and colleges</strong>
+              <Link href="/our-work" className="btn btn-white">{homePage.heroButton1}</Link>
+              <Link href="/internship" className="btn btn-ghost-light">{homePage.heroButton2}</Link>
             </div>
           </div>
         </div>
-      </section>
 
-      <main>
-        {/* Stats */}
-        <section aria-label="Impact in numbers" className="container" style={{ paddingBlock: "56px 72px" }}>
-          <div className="stats">
-            {stats.map((s) => (
-              <div key={s.label} className="stat">
-                <span className="stat-value">{s.value}</span>
-                <span className="stat-label">{s.label}</span>
-              </div>
-            ))}
+        {/* Stats: share the hero backdrop */}
+        <section aria-label="Impact in numbers" className="stats-band">
+          <div className="container">
+            <div className="stats">
+              {stats.map((s) => (
+                <div key={s.id} {...ed("stats", s.id)} className="stat">
+                  <span className="stat-value">{s.value}</span>
+                  <span className="stat-label">{s.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
+      </div>
 
-        {/* Innovative advocacy: all 25 project posters */}
-        <section className="band-white">
-          <div className="container section-head" style={{ paddingTop: 96, marginBottom: 40 }}>
-            <div className="stack" style={{ gap: 14 }}>
-              <p className="eyebrow">Innovative advocacy</p>
-              <h2 className="h2">25 projects with Kerala’s leaders</h2>
+      <main>
+        <PartnerLogos />
+        <Testimonials />
+
+        {/* Innovative advocacy: featured project posters */}
+        <section className="container section">
+          <div className="section-head" {...ed("homePage", homePage.id)} style={{ marginBottom: 56 }}>
+            <div className="stack" style={{ gap: 16 }}>
+              <p className="eyebrow">{homePage.advocacyEyebrow}</p>
+              <h2 className="h2">{homePage.advocacyTitle}</h2>
             </div>
-            <Link href="/our-work" className="btn btn-dark">See every project</Link>
+            <Link href="/our-work" className="text-link">{homePage.advocacyButton}</Link>
           </div>
-          <div style={{ paddingBottom: 96 }}>
-            <Marquee speed="slow">
-              {posters.map((p) => (
-                <Link key={p.id} href={`/our-work#${p.id}`} className="poster">
-                  <Image src={projectImg(p.id)} alt={`${p.name} poster featuring ${p.lead}`} width={240} height={300} className="shot" sizes="240px" />
-                  <span className="label">{p.place}</span>
-                  <span className="poster-name">{p.name}</span>
-                  <span className="muted" style={{ fontSize: 14, lineHeight: 1.35 }}>{p.lead}</span>
-                </Link>
-              ))}
-            </Marquee>
+          <div className="poster-grid">
+            {posters.slice(0, 4).map((p) => (
+              <Link key={p.id} {...ed("projects", p.id)} href={`/our-work/${p.id}`} className="poster">
+                <Image src={p.img} alt={`${p.name} poster featuring ${p.lead}`} width={480} height={600} sizes="(max-width: 900px) 50vw, 280px" />
+                <span className="label">{p.place}</span>
+                <span className="poster-name">{p.name}</span>
+                <span className="poster-lead">{p.lead}</span>
+              </Link>
+            ))}
           </div>
         </section>
 
@@ -97,20 +79,17 @@ export default function Home() {
         {/* What we provide */}
         <section className="band-dark">
           <div className="container section stack" style={{ gap: 48 }}>
-            <div className="split" style={{ gap: 32, justifyContent: "space-between" }}>
+            <div className="split" {...ed("homePage", homePage.id)} style={{ gap: 32, justifyContent: "space-between" }}>
               <div className="stack" style={{ flex: "1 1 420px", gap: 16 }}>
-                <p className="eyebrow eyebrow--light">What we provide</p>
-                <h2 className="h2" style={{ color: "#fff" }}>Strategic leadership solutions for elected representatives</h2>
+                <p className="eyebrow eyebrow--light">{homePage.provideEyebrow}</p>
+                <h2 className="h2" style={{ color: "#fff" }}>{homePage.provideTitle}</h2>
               </div>
-              <p style={{ flex: "1 1 380px", maxWidth: "56ch", alignSelf: "end", color: "var(--on-dark-muted)" }}>
-                We work alongside elected representatives and government bodies to deliver targeted help, so every citizen in
-                a constituency has a fair chance to thrive. Each programme moves through the same four stages.
-              </p>
+              <p style={{ flex: "1 1 380px", maxWidth: "56ch", alignSelf: "end", color: "var(--on-dark-muted)" }}>{homePage.provideText}</p>
             </div>
             <ol className="stages" style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {stages.map((s) => (
-                <li key={s.n} className="stage">
-                  <span className="mono" style={{ fontSize: 13, color: "var(--teal-glow)" }}>Stage {s.n}</span>
+                <li key={s.id} {...ed("stages", s.id)} className="stage">
+                  <span className="mono" style={{ fontSize: 13, color: "var(--teal-glow)" }}>{homePage.stageWord} {s.n}</span>
                   <span className="stage-title">{s.title}</span>
                   <span className="stage-body">{s.body}</span>
                 </li>
@@ -120,69 +99,57 @@ export default function Home() {
         </section>
 
         {/* Impact across Kerala */}
-        <section className="container section split">
-          <div className="stack" style={{ flex: "1 1 360px" }}>
-            <p className="eyebrow">Impact across Kerala</p>
-            <h2 className="h2">From Manjeshwar to Kundara</h2>
-            <p className="muted" style={{ maxWidth: "50ch" }}>
-              We combine research-driven solutions with the energy of youth. Working closely with government bodies and
-              elected representatives, we have run programmes in constituencies and local bodies from the far north of
-              Kasaragod to Kollam in the south.
-            </p>
-            <Link href="/our-work" className="text-link">Browse projects by constituency →</Link>
+        <section className="band-white">
+        <div className="container section split" style={{ gap: 96 }}>
+          <div className="stack" {...ed("homePage", homePage.id)} style={{ flex: "1 1 360px" }}>
+            <p className="eyebrow">{homePage.impactEyebrow}</p>
+            <h2 className="h2">{homePage.impactTitle}</h2>
+            <p className="muted" style={{ maxWidth: "50ch" }}>{homePage.impactText}</p>
+            <Link href="/our-work" className="text-link">{homePage.impactLink}</Link>
           </div>
           <div className="stack" style={{ flex: "1.4 1 520px", gap: 28 }}>
             {regions.map((r) => (
-              <div key={r.type} className="stack" style={{ gap: 12 }}>
+              <div key={r.id} {...ed("regions", r.id)} className="stack" style={{ gap: 10 }}>
                 <div className="region-head">
                   <span>{r.type}</span>
-                  <span className="mono muted" style={{ fontSize: 13, fontWeight: 400 }}>{r.places.length}</span>
+                  <span>{r.places.length}</span>
                 </div>
-                <div className="chip-row">
-                  {r.places.map((p) => <span key={p} className="tag">{p}</span>)}
-                </div>
+                <p className="reg-places">{r.places.join(" · ")}</p>
               </div>
             ))}
           </div>
+        </div>
         </section>
 
         {/* Internship band */}
         <section className="container section">
-          <div style={{ background: "var(--teal-soft)", borderRadius: 32, overflow: "hidden", display: "flex", flexWrap: "wrap" }}>
-            <div className="stack" style={{ flex: "1 1 440px", minWidth: 0, padding: "56px max(24px, 4vw)", justifyContent: "center" }}>
-              <p className="eyebrow" style={{ color: "var(--teal-deep)" }}>Pathways to impact</p>
-              <h2 className="h2" style={{ fontSize: "clamp(32px, 3.6vw, 46px)" }}>Learn governance from the panchayat to the Rajya Sabha</h2>
-              <p style={{ color: "var(--ink-2)", maxWidth: "50ch" }}>
-                Our interns do field visits, need assessments and administrative work beside MLAs and local bodies. Eight
-                programmes so far, from Kasaragod commerce projects to the UNESCO Learning City in Thrissur.
-              </p>
-              <div className="btn-row" style={{ paddingTop: 6 }}>
-                <Link href="/internship" className="btn btn-primary">See internship programmes</Link>
-              </div>
+          <div className="media-split">
+            <div style={{ flex: "6 1 420px" }}>
+              <Image src={homePage.internshipImage} alt="" width={900} height={506} sizes="(max-width: 900px) 100vw, 640px" />
             </div>
-            <div style={{ flex: "1 1 420px", minWidth: 0, minHeight: 360, position: "relative" }}>
-              <Image src="/images/assembly-interns.jpg" alt="Walk with MLA interns outside the Kerala Legislative Assembly" fill style={{ objectFit: "cover" }} sizes="(max-width: 900px) 100vw, 600px" />
+            <div className="stack" {...ed("homePage", homePage.id)} style={{ flex: "5 1 360px", gap: 20 }}>
+              <p className="eyebrow">{homePage.internshipEyebrow}</p>
+              <h2 className="h2">{homePage.internshipTitle}</h2>
+              <p className="muted" style={{ maxWidth: "48ch" }}>{homePage.internshipText}</p>
+              <div className="btn-row" style={{ paddingTop: 8 }}>
+                <Link href="/internship" className="btn btn-primary">{homePage.internshipButton}</Link>
+              </div>
             </div>
           </div>
         </section>
 
-        <VisualStories limit={8} title="Watch our programmes in action" />
-        <GalleryMarquee limit={12} seeAll />
-        <Headlines limit={8} seeAll />
-        <Testimonials />
-        <Team title="The team behind the work" />
-        <PartnerLogos />
-
         {/* Contact */}
-        <section id="contact" className="container section split">
+        <section id="contact" className="container section split" style={{ gap: 120 }}>
           <div className="stack" style={{ flex: "1 1 380px", gap: 20 }}>
-            <p className="eyebrow">Contact</p>
-            <h2 className="h2">Plan a programme for your constituency</h2>
-            <p className="muted" style={{ maxWidth: "46ch" }}>Tell us about your community and what you want to change.</p>
+            <div className="stack" {...ed("homePage", homePage.id)} style={{ gap: 20 }}>
+              <p className="eyebrow">{homePage.contactEyebrow}</p>
+              <h2 className="h2">{homePage.contactTitle}</h2>
+              <p className="muted" style={{ maxWidth: "46ch" }}>{homePage.contactText}</p>
+            </div>
             <div className="stack" style={{ gap: 14, paddingTop: 8 }}>
               <div className="contact-line">
                 <span className="label">Phone</span>
-                <strong><a href={contact.phoneHref} style={{ color: "inherit", textDecoration: "none" }}>{contact.phone}</a></strong>
+                <strong><a {...ed("contact", contact.id)} href={contact.phoneHref} style={{ color: "inherit", textDecoration: "none" }}>{contact.phone}</a></strong>
               </div>
               <div className="contact-line">
                 <span className="label">Email</span>
@@ -191,8 +158,10 @@ export default function Home() {
             </div>
           </div>
           <ContactForm
-            subject="Enquiry from the We Can website"
-            submitLabel="Send message"
+            email={contact.email}
+            note={fill(siteText.formNote, { email: contact.email })}
+            subject={homePage.formSubject}
+            submitLabel={homePage.formButton}
             fields={[
               { id: "c-name", label: "Name", autoComplete: "name", required: true },
               { id: "c-phone", label: "Phone", type: "tel", autoComplete: "tel" },

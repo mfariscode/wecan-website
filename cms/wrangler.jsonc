@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wecan-cms",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./admin",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+  "vars": { "SITE_URL": "https://wecan-website.wecan-website.workers.dev" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "wecan-cms", "database_id": "14f8f4f2-31d9-4839-b26a-5e1001bf8250" }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "wecan-media" }
+  ]
+}

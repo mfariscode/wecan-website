@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-11-29T07:27:35.427Z",
+        "reason": "Hero accent word 'progressive' (.shine) uses the brand blue-emerald-coral gradient on purpose; added by Claude within the user-requested animated gradient hero and brand palette, not separately confirmed"
+      }
+    ]
+  }
+}

@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-// Fully static site: exported to ./out and served by Cloudflare as static assets.
+// Runs on Cloudflare Workers via OpenNext. Content is fetched live from the CMS API (see lib/cms.ts).
 const nextConfig: NextConfig = {
-  output: "export",
   images: { unoptimized: true },
 };
+
+initOpenNextCloudflareForDev();
 
 export default nextConfig;

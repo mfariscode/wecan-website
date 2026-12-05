@@ -45,3 +45,8 @@ next-env.d.ts
 
 # cloudflare
 .wrangler/
+
+# opennext / local
+/.open-next/
+.dev.vars
+.wrangler/

@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent } from "react";
-import { contact } from "@/lib/site";
 
 type Field = {
   id: string;
@@ -17,6 +16,8 @@ type Props = {
   subject: string;
   submitLabel: string;
   soft?: boolean;
+  email: string;
+  note: string;
 };
 
 /**
@@ -24,14 +25,14 @@ type Props = {
  * message pre-filled to the We Can inbox. Swap handleSubmit for an API
  * route or form service when one is set up.
  */
-export default function ContactForm({ fields, subject, submitLabel, soft = false }: Props) {
+export default function ContactForm({ fields, subject, submitLabel, soft = false, email, note }: Props) {
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const body = fields
       .map((f) => `${f.label}: ${String(data.get(f.id) ?? "").trim()}`)
       .join("\n");
-    window.location.href = `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   return (
@@ -50,7 +51,7 @@ export default function ContactForm({ fields, subject, submitLabel, soft = false
         <button type="submit" className="btn btn-primary">
           {submitLabel}
         </button>
-        <span className="form-note">Opens your email app, addressed to {contact.email}</span>
+        <span className="form-note">{note}</span>
       </div>
     </form>
   );
