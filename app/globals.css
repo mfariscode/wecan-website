@@ -145,6 +145,7 @@ p { margin: 0; }
   display: none; font: inherit; font-weight: 600; font-size: 15px; background: var(--ink);
   color: #fff; border: 0; border-radius: 999px; padding: 11px 20px; min-height: 44px; cursor: pointer;
 }
+.menu-btn svg { display: block; width: 22px; height: 22px; }
 
 .site-header--dark { background: transparent; border-bottom-color: rgba(255,255,255,.16); }
 .site-header--dark .nav-link { color: #fff; }
@@ -152,7 +153,7 @@ p { margin: 0; }
 .site-header--dark .nav-cta, .site-header--dark .menu-btn { background: #63ffbd; color: var(--ink); }
 
 @media (max-width: 760px) {
-  .menu-btn { display: inline-flex; }
+  .menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; }
   .nav-links { display: none; flex-direction: column; align-items: flex-start; width: 100%; }
   .nav-links.open { display: flex; }
 }
@@ -753,6 +754,11 @@ p { margin: 0; }
   .partner-row img { max-width: 64px; max-height: 36px; }
   .partner-cap { text-align: left; margin-bottom: 20px; }
 }
+/* Partner logos: colour, endless scroll */
+.partner-marquee .marquee-group { align-items: center; }
+.partner-marquee .marquee-group > * { margin-right: 64px; height: 64px; display: flex; align-items: center; }
+.partner-marquee img { width: auto; height: auto; max-width: 140px; max-height: 52px; }
+@media (max-width: 760px) { .partner-marquee .marquee-group > * { margin-right: 40px; } .partner-marquee img { max-width: 100px; max-height: 40px; } }
 
 /* Leader quotes: one large, the rest in a quiet column */
 .tq { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 96px; }
@@ -949,6 +955,9 @@ p { margin: 0; }
 .stats-band { padding-block: 24px 40px; }
 .stat { padding-top: 16px; gap: 10px; }
 .stat-value { font-size: clamp(30px, 3.6vw, 48px); }
+/* Number on top, label below; no counters */
+.stat-label { order: 0; line-height: 1.4; }
+.stat-label::before { content: none; }
 .partners-wrap { padding-block: 24px 40px; }
 .partner-cap { margin-bottom: 20px; }
 
@@ -965,7 +974,6 @@ p { margin: 0; }
     border-top: 2px solid rgba(255,255,255,.22); border-bottom: 0; padding: 16px 0 0;
   }
   .stat:nth-child(even) { align-items: flex-end; text-align: right; }
-  .stat-label { order: -1; font-size: 11px; }
-  .stat-label::before { content: "0" counter(stat) " \00B7  "; }
+  .stat-label { font-size: 11px; }
   .stat-value { font-size: 34px; }
 }

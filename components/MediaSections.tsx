@@ -94,13 +94,13 @@ export async function PartnerLogos() {
   return (
     <section className="container partners partners-wrap">
       <p className="partner-cap">{siteText.partnersTitle}</p>
-      <div className="partner-row">
-        {logos.slice(0, 8).map((l) => (
+      <Marquee speed="slow" className="partner-marquee">
+        {logos.map((l) => (
           <span key={l.src} {...ed("logos", l.id)}>
             <Image src={l.src} alt={l.alt} width={150} height={64} />
           </span>
         ))}
-      </div>
+      </Marquee>
     </section>
   );
 }
