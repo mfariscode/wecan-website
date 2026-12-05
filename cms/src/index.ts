@@ -14,6 +14,13 @@ const app = new Hono<Env>();
 
 const jsonFields = (c: Collection) => c.fields.filter((f) => f.type === "list" || f.type === "projects").map((f) => f.key);
 
+/** Column value for a projects/categories row: empty parent/ref selections are stored as NULL. */
+const columnValue = (c: Collection, k: string, v: unknown) => {
+  if (jsonFields(c).includes(k)) return JSON.stringify(v);
+  const f = c.fields.find((x) => x.key === k);
+  return v === "" && (k === "parent_id" || f?.type === "ref") ? null : v;
+};
+
 const defaultsOf = (c: Collection): Row =>
   Object.fromEntries(c.fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
 
@@ -73,6 +80,22 @@ function missing(c: Collection, data: Row, creating: boolean): string | null {
     if (!creating && data[f.key] === undefined) continue;
     const v = data[f.key];
     if (v === undefined || v === null || v === "") return `${f.label} is required`;
+  }
+  return null;
+}
+
+/** A "ref" field must point at a record that exists. Returns an error message or null. */
+async function badRef(db: D1Database, c: Collection, data: Row): Promise<string | null> {
+  for (const f of c.fields) {
+    const v = data[f.key];
+    if (f.type !== "ref" || v === undefined || v === null || v === "") continue;
+    const target = byKey.get(f.ref!);
+    if (!target) continue;
+    const row =
+      target.table === "items"
+        ? await db.prepare("SELECT 1 x FROM items WHERE collection=? AND CAST(id AS TEXT)=?").bind(target.key, String(v)).first()
+        : await db.prepare(`SELECT 1 x FROM ${target.table} WHERE CAST(id AS TEXT)=?`).bind(String(v)).first();
+    if (!row) return `${f.label}: the chosen ${target.singular} no longer exists`;
   }
   return null;
 }
@@ -159,6 +182,8 @@ app.post("/api/admin/c/:key", async (c) => {
   if (err) return c.json({ error: err }, 400);
   const published = body.published === false ? 0 : 1;
   const db = c.env.DB;
+  const refErr = await badRef(db, col, data);
+  if (refErr) return c.json({ error: refErr }, 400);
 
   const maxSort = (
     await db
@@ -182,7 +207,7 @@ app.post("/api/admin/c/:key", async (c) => {
     const id = String(data.id ?? "");
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) return c.json({ error: "Slug must be lowercase letters, numbers and dashes" }, 400);
     const cols = Object.keys(data).filter((k) => col.fields.some((f) => f.key === k));
-    const vals = cols.map((k) => (jsonFields(col).includes(k) ? JSON.stringify(data[k]) : data[k] === "" && k === "parent_id" ? null : data[k]));
+    const vals = cols.map((k) => columnValue(col, k, data[k]));
     await db
       .prepare(`INSERT INTO ${col.table} (${cols.join(",")}, sort, published) VALUES (${cols.map(() => "?").join(",")},?,?)`)
       .bind(...vals, maxSort + 1, published)
@@ -204,6 +229,8 @@ app.put("/api/admin/c/:key/:id", async (c) => {
   if (err) return c.json({ error: err }, 400);
   const published = raw.published === undefined ? undefined : raw.published ? 1 : 0;
   const db = c.env.DB;
+  const refErr = await badRef(db, col, data);
+  if (refErr) return c.json({ error: refErr }, 400);
 
   if (col.table === "items") {
     const row = await db.prepare("SELECT data FROM items WHERE id=? AND collection=?").bind(id, col.key).first<{ data: string }>();
@@ -216,7 +243,7 @@ app.put("/api/admin/c/:key/:id", async (c) => {
     return c.json({ ok: true });
   }
   const cols = Object.keys(data).filter((k) => col.fields.some((f) => f.key === k));
-  const vals = cols.map((k) => (jsonFields(col).includes(k) ? JSON.stringify(data[k]) : data[k] === "" && k === "parent_id" ? null : data[k]));
+  const vals = cols.map((k) => columnValue(col, k, data[k]));
   if (col.key === "categories" && data.parent_id === id) return c.json({ error: "A category cannot be its own parent" }, 400);
   await db
     .prepare(`UPDATE ${col.table} SET ${[...cols.map((k) => `${k}=?`), "published=COALESCE(?,published)"].join(",")} WHERE id=?`)
@@ -224,6 +251,23 @@ app.put("/api/admin/c/:key/:id", async (c) => {
     .run();
   return c.json({ ok: true });
 });
+
+/** Names the records (e.g. "3 programs") that point at this one through a "ref" field, or "" if none. */
+async function usedBy(db: D1Database, target: Collection, id: string): Promise<string> {
+  const found: string[] = [];
+  for (const other of collections) {
+    for (const f of other.fields) {
+      if (f.type !== "ref" || f.ref !== target.key) continue;
+      const stmt =
+        other.table === "items"
+          ? db.prepare("SELECT COUNT(*) n FROM items WHERE collection=? AND CAST(json_extract(data, ?) AS TEXT)=?").bind(other.key, `$.${f.key}`, id)
+          : db.prepare(`SELECT COUNT(*) n FROM ${other.table} WHERE CAST(${f.key} AS TEXT)=?`).bind(id);
+      const n = (await stmt.first<{ n: number }>())?.n ?? 0;
+      if (n) found.push(`${n} ${n === 1 ? other.singular : other.label.toLowerCase()}`);
+    }
+  }
+  return found.join(", ");
+}
 
 app.delete("/api/admin/c/:key/:id", async (c) => {
   const col = coll(c.req.param("key"));
@@ -235,6 +279,8 @@ app.delete("/api/admin/c/:key/:id", async (c) => {
     const projs = await db.prepare("SELECT COUNT(*) n FROM projects WHERE category_id=?").bind(id).first<{ n: number }>();
     if (kids?.n || projs?.n) return c.json({ error: "Category still has sub-categories or projects. Move or delete them first." }, 409);
   }
+  const inUse = await usedBy(db, col, id);
+  if (inUse) return c.json({ error: `Cannot delete: still used by ${inUse}. Reassign or delete those first.` }, 409);
   const stmt = col.table === "items" ? db.prepare("DELETE FROM items WHERE id=? AND collection=?").bind(id, col.key) : db.prepare(`DELETE FROM ${col.table} WHERE id=?`).bind(id);
   await stmt.run();
   return c.json({ ok: true });
@@ -319,7 +365,27 @@ async function loadSite(c: { env: Env["Bindings"] }) {
     if (col.single) site[col.key] = obj;
     else (site[col.key] as Row[]).push(obj);
   }
+  resolveLeaders(site);
   return site;
+}
+
+/**
+ * Projects and Media & PR entries point at a leader record. Fill in the display fields from it so both websites
+ * and the public API always show the current name and designation. Unknown or hidden leaders fall back to the stored text.
+ */
+function resolveLeaders(site: Record<string, unknown>) {
+  const leaders = new Map<string, Row>(((site.leaders ?? []) as Row[]).map((l) => [String(l.id), l]));
+  const label = (l: Row) => [l.name, l.designation].filter(Boolean).join(" ");
+  for (const p of site.projects as Row[]) {
+    const l = p.leader_id == null ? undefined : leaders.get(String(p.leader_id));
+    if (l) { p.lead = label(l); p.leader = { id: l.id, name: l.name, designation: l.designation, area: l.area, photo: l.photo }; }
+  }
+  site.mediaLeaders = ((site.mediaLeaders ?? []) as Row[]).flatMap((m) => {
+    const l = leaders.get(String(m.leader));
+    if (!l) return []; // leader deleted or hidden
+    const role = m.role || [l.designation, l.area].filter(Boolean).join(", ");
+    return [{ id: m.id, name: l.name, role, photo: l.photo }];
+  });
 }
 
 function withCache(c: { header: (k: string, v: string) => void }) {

@@ -50,7 +50,7 @@ export default async function About() {
         <section className="band-white">
           <div className="container section">
             <div className="stack" {...ed("aboutPage", aboutPage.id)} style={{ gap: 16, marginBottom: 56 }}>
-              <p className="eyebrow">Our path</p>
+              <p className="eyebrow">{aboutPage.pathEyebrow}</p>
               <h2 className="h2">{aboutPage.pathTitle}</h2>
             </div>
             <div>
@@ -70,8 +70,9 @@ export default async function About() {
 
         <section className="container section">
           <div {...ed("aboutPage", aboutPage.id)} className="stack" style={{ gap: 16, marginBottom: 56 }}>
-            <p className="eyebrow">Expertise</p>
+            <p className="eyebrow">{aboutPage.bringEyebrow}</p>
             <h2 className="h2">{aboutPage.bringTitle}</h2>
+            {aboutPage.bringText && <p className="lead muted" style={{ maxWidth: "52ch" }}>{aboutPage.bringText}</p>}
           </div>
           <div className="expertise">
             {expertise.map((e) => (

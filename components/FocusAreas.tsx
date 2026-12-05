@@ -8,7 +8,7 @@ import { ed } from "@/lib/edit";
  * so it needs no client JavaScript. On phones the panels stack, fully open.
  */
 export default async function FocusAreas() {
-  const { focusAreas, homePage } = await getSite();
+  const { focusAreas, homePage, siteText } = await getSite();
   return (
     <section className="container section">
       <div {...ed("homePage", homePage.id)} className="section-head">
@@ -40,7 +40,7 @@ export default async function FocusAreas() {
                         <span className="fp-program-name">{x.name}</span>
                         <span className="fp-program-meta">
                           {x.projectName}
-                          {x.lives != null && <> · <strong>{formatLives(x.lives)}</strong> lives touched</>}
+                          {x.lives != null && <> · <strong>{formatLives(x.lives)}</strong> {siteText.livesLabel}</>}
                         </span>
                       </Link>
                     </li>

@@ -115,7 +115,7 @@ export const getSite = cache(async () => {
       programs: programs.filter((x) => x.focusAreaId === String(f.id)),
     })),
     projects,
-    projectGroups: [{ key: "all", label: "All projects" }, ...groups.map((g) => ({ key: g.id as string, label: g.name as string }))],
+    projectGroups: [{ key: "all", label: (s.ourWorkPage?.filterAll as string) || "All projects" }, ...groups.map((g) => ({ key: g.id as string, label: g.name as string }))],
     posters,
   };
 });

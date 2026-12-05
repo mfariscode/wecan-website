@@ -8,13 +8,15 @@ import { useState } from "react";
 type Props = {
   navItems: { href: string; label: string }[];
   siteName: string;
+  logo?: string;
+  logoWhite?: string;
   /** Transparent header with white links, for placing over the Home hero gradient. */
   dark?: boolean;
   ctaHref?: string;
   ctaLabel?: string;
 };
 
-export default function SiteHeaderClient({ navItems, siteName, dark = false, ctaHref = "/#contact", ctaLabel = "Get in touch" }: Props) {
+export default function SiteHeaderClient({ navItems, siteName, logo, logoWhite, dark = false, ctaHref = "/#contact", ctaLabel = "Get in touch" }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -22,7 +24,7 @@ export default function SiteHeaderClient({ navItems, siteName, dark = false, cta
     <header className={`site-header${dark ? " site-header--dark" : ""}`}>
       <nav aria-label="Main" className="container nav">
         <Link href="/" className="nav-logo">
-          <Image src={dark ? "/images/wecan-logo-white.png" : "/images/wecan-logo.png"} alt={siteName} width={669} height={662} priority />
+          <Image src={(dark ? logoWhite : logo) || (dark ? "/images/wecan-logo-white.png" : "/images/wecan-logo.png")} alt={siteName} width={669} height={662} priority />
         </Link>
         <button
           type="button"

@@ -154,8 +154,19 @@ p { margin: 0; }
 
 @media (max-width: 760px) {
   .menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; }
-  .nav-links { display: none; flex-direction: column; align-items: flex-start; width: 100%; }
+  .nav { position: relative; flex-wrap: nowrap; }
+  /* dropdown popover anchored under the menu button */
+  .nav-links {
+    display: none; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 2px;
+    position: absolute; top: calc(100% - 4px); right: max(16px, 3vw); z-index: 20;
+    min-width: 230px; padding: 10px; background: #fff; border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: 0 16px 40px rgba(11, 20, 55, .18);
+  }
   .nav-links.open { display: flex; }
+  .nav-links .nav-link, .site-header--dark .nav-links .nav-link { color: var(--ink); padding: 12px 14px; border-bottom: 0; border-radius: 10px; }
+  .nav-links .nav-link:hover { background: var(--ground); }
+  .nav-links .nav-link[aria-current="page"], .site-header--dark .nav-links .nav-link[aria-current="page"] { background: var(--teal-soft); color: var(--teal-deep); }
+  .nav-links .nav-cta { display: none; }
 }
 
 /* ---------- Home hero (grainy collage) ---------- */
@@ -775,6 +786,32 @@ p { margin: 0; }
   .tq-big { font-size: 22px; }
   .tq-side { border-left: 0; padding-left: 0; }
 }
+/* Mobile + tablet (stacked layout): first quote on primary colour so it separates from the rest */
+@media (max-width: 900px) {
+  .tq { margin-top: -24px; gap: 16px; }
+  .tq > figure { background: var(--teal); color: #fff; border-radius: 20px; padding: 28px 24px; }
+  .tq > figure .tq-big { margin-bottom: 24px; }
+  .tq > figure .person span { color: var(--teal-soft); }
+  .tq > figure .avatar { box-shadow: 0 0 0 2px var(--teal-glow); }
+  /* main card: big photo + name on the left, quote on the right */
+  .tq > figure { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-areas: "who quote"; gap: 20px; align-items: start; }
+  .tq > figure .tq-big { grid-area: quote; margin: 0; font-size: 18px; line-height: 1.4; }
+  .tq > figure figcaption { grid-area: who; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+  .tq > figure .avatar { width: 104px; height: 104px; }
+  .tq > figure .person { font-size: 14px; }
+  .tq > figure .person span { font-size: 12px; }
+  .tq-side { gap: 16px; }
+  .tq-side > figure, .tq-side > figure + figure { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 28px 24px; }
+  .tq-side p { margin-bottom: 20px; }
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  .tq > figure { grid-template-columns: 160px minmax(0, 1fr); gap: 32px; padding: 36px 32px; }
+  .tq > figure .tq-big { font-size: 24px; }
+  .tq > figure .avatar { width: 160px; height: 160px; }
+  .tq > figure .person { font-size: 16px; }
+  .tq > figure .person span { font-size: 14px; }
+}
 
 /* Poster tiles (flat) */
 .poster-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
@@ -976,4 +1013,25 @@ p { margin: 0; }
   .stat:nth-child(even) { align-items: flex-end; text-align: right; }
   .stat-label { font-size: 11px; }
   .stat-value { font-size: 34px; }
+}
+
+/* Mobile + tablet: tighter gap between partner logos and testimonials */
+@media (max-width: 900px) {
+  .partners-wrap { padding-bottom: 8px; }
+  .partners-wrap + section > .section { padding-top: 32px; }
+}
+
+/* Mobile hero: no eyebrow, smaller lead, dimmer collage, compact so "Trusted by" peeks in on first screen */
+@media (max-width: 760px) {
+  .hero .hero-pill { display: none; }
+  .hero-lead { font-size: 15.5px; line-height: 1.5; }
+  .hero::before { opacity: .3; filter: grayscale(1) contrast(1.25) brightness(.5); }
+  .hero-body { padding-top: 8px; padding-bottom: 20px; }
+  .hero-copy { gap: 14px; }
+  .stats-band { padding-block: 0 24px; }
+  .stats { row-gap: 18px; }
+  .stat, .stat:first-child, .stat:last-child { padding-top: 10px; gap: 6px; }
+  .stat-value { font-size: 26px; }
+  .stat-label { font-size: 10px; letter-spacing: .06em; }
+  .stats-band { background: linear-gradient(180deg, rgba(12,22,56,0) 0%, rgba(12,22,56,.4) 55%); }
 }

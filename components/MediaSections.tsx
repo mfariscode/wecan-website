@@ -7,7 +7,7 @@ import { ed } from "@/lib/edit";
 
 export async function VisualStories({ limit, title }: { limit?: number; title?: string }) {
   const { videos, socials, siteText } = await getSite();
-  const youtube = socials.find((s) => s.label === "YouTube")?.href ?? "#";
+  const youtube = siteText.visualLink || socials.find((s) => s.label === "YouTube")?.href || "#";
 
   return (
     <section id="visual-stories" className="band-dark">
@@ -152,7 +152,7 @@ export async function Team({ title }: { title?: string }) {
     <section id="team" className="container section">
       <div className="section-head" style={{ marginBottom: 56 }}>
         <div className="stack" style={{ gap: 16 }}>
-          <p className="eyebrow">Team</p>
+          <p className="eyebrow">{siteText.teamEyebrow}</p>
           <h2 className="h2">{title || siteText.teamTitle}</h2>
         </div>
         <p className="muted" style={{ maxWidth: "44ch" }}>{siteText.teamText}</p>

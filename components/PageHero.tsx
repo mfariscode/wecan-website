@@ -7,10 +7,13 @@ type Props = {
   visual?: React.ReactNode;
   /** Visual-editor attributes for the copy block. */
   copyProps?: object;
+  /** Overrides the top-bar button (otherwise the site-wide one). */
+  ctaLabel?: string;
+  ctaHref?: string;
 };
 
 /** The shared top of every inner page: dark grainy block with the site header, copy left, one visual right. */
-export default function PageHero({ children, visual, copyProps }: Props) {
+export default function PageHero({ children, visual, copyProps, ctaLabel, ctaHref }: Props) {
   return (
     <section className="ph">
       <div className="ph-deco" aria-hidden="true">
@@ -22,7 +25,7 @@ export default function PageHero({ children, visual, copyProps }: Props) {
         <span className="ph-sq" />
       </div>
       <div className="grain" aria-hidden="true" />
-      <SiteHeader dark />
+      <SiteHeader dark ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <div className={`container ph-body${visual ? "" : " ph-body--solo"}`}>
         <div className="ph-copy" {...copyProps}>{children}</div>
         {visual && <div className="ph-visual">{visual}</div>}

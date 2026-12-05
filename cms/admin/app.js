@@ -84,6 +84,9 @@ async function listView(key, opts) {
   if (key === "projects" || key === "focusAreas") await load("categories").catch(() => {});
   const subField = c.fields.find((f) => f.key === c.subtitle);
   if (subField?.type === "ref") await load(subField.ref).catch(() => {});
+  const titleField = c.fields.find((f) => f.key === c.title);
+  if (titleField?.type === "ref") await load(titleField.ref).catch(() => {});
+  const refLabel = (f, v) => { const row = cache[f.ref]?.find((x) => String(x.id) === String(v)); return row ? row[col(f.ref).title] : ""; };
   const imgField = c.fields.find((f) => f.type === "image");
   const catName = (id) => cache.categories?.find((x) => x.id === id)?.name;
   const subLabel = c.subtitle ? col(key).fields.find((f) => f.key === c.subtitle)?.label : key === "projects" ? "Place" : key === "categories" ? "Parent" : "";
@@ -123,7 +126,7 @@ async function listView(key, opts) {
         { draggable: c.ordered && !filtering ? "true" : false, onclick: (e) => { if (!e.target.closest(".grip")) opts.onOpen(key, r.id); } },
         c.ordered ? h("td", { class: "w-grip" }, h("span", { class: "grip", title: "Drag to reorder" }, "⠿")) : null,
         imgField ? h("td", { class: "w-img" }, r[imgField.key] ? h("img", { src: r[imgField.key], alt: "", loading: "lazy" }) : h("span", { class: "noimg" })) : null,
-        h("td", { class: "name" }, r[c.title] || "(untitled)"),
+        h("td", { class: "name" }, (titleField?.type === "ref" ? refLabel(titleField, r[c.title]) : r[c.title]) || "(untitled)"),
         subLabel ? h("td", { class: "muted hide-s" }, sub) : null,
         showCat ? h("td", { class: "hide-s" }, h("span", { class: "tag" }, catName(r.category_id) ?? "—")) : null,
         h("td", { class: "w-status" }, h("span", { class: "pill" + (r.published ? " on" : "") }, r.published ? "Live" : "Hidden")),
@@ -227,7 +230,7 @@ function widget(f, value, set, ctx) {
     case "ref": {
       const target = col(f.ref);
       const sel = h("select", {}, h("option", { value: "" }, "Choose…"),
-        (cache[f.ref] ?? []).map((r) => h("option", { value: String(r.id) }, r[target.title] || String(r.id))));
+        (cache[f.ref] ?? []).map((r) => h("option", { value: String(r.id) }, (r[target.title] || String(r.id)) + (target.subtitle && r[target.subtitle] ? ` · ${r[target.subtitle]}` : ""))));
       sel.value = value == null ? "" : String(value);
       sel.addEventListener("change", () => set(sel.value));
       return sel;

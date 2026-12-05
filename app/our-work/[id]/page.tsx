@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { formatLives, getSite } from "@/lib/cms";
+import { fill, formatLives, getSite } from "@/lib/cms";
 import { ed } from "@/lib/edit";
 
 type Props = { params: Promise<{ id: string }> };
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectDetail({ params }: Props) {
   const { id } = await params;
-  const { contact, projects, focusAreas, projectPage } = await getSite();
+  const { contact, projects, focusAreas, projectPage, siteText } = await getSite();
   const p = projects.find((x) => x.id === id);
   if (!p) notFound();
   const next = projects[(projects.indexOf(p) + 1) % projects.length];
@@ -39,7 +39,7 @@ export default async function ProjectDetail({ params }: Props) {
             <p className="pdx-text">{p.text}</p>
             {(p.facts.length > 0 || p.lives > 0) && (
               <div className="pdx-facts">
-                {p.lives > 0 && <div><b>{formatLives(p.lives)}</b><span>lives touched</span></div>}
+                {p.lives > 0 && <div><b>{formatLives(p.lives)}</b><span>{siteText.livesLabel}</span></div>}
                 {p.facts.map((f) => {
                   const [first, ...rest] = f.split(" ");
                   return /\d/.test(first) && rest.length ? <div key={f}><b>{first}</b><span>{rest.join(" ")}</span></div> : <div key={f}><b style={{ fontSize: 22 }}>{f}</b></div>;
@@ -55,7 +55,7 @@ export default async function ProjectDetail({ params }: Props) {
             <div className="pd-programs-head">
               <div className="stack" style={{ gap: 16 }}>
                 <p {...ed("projectPage", projectPage.id)} className="eyebrow">{projectPage.programsEyebrow}</p>
-                <h2 className="h2">{p.programs.length ? `${p.programs.length} ${p.programs.length === 1 ? "program" : "programs"}` : "Programs"}</h2>
+                <h2 className="h2">{p.programs.length ? `${p.programs.length} ${p.programs.length === 1 ? projectPage.programWord : projectPage.programsWord}` : projectPage.programsHeading}</h2>
               </div>
             </div>
             {p.programs.length ? (
@@ -71,7 +71,7 @@ export default async function ProjectDetail({ params }: Props) {
                       {areaName(x.focusAreaId) && <span className="body-tag label">{areaName(x.focusAreaId)}</span>}
                       <h3>{x.name}</h3>
                       {x.text && <p>{x.text}</p>}
-                      {x.lives != null && <span className="lives"><strong>{formatLives(x.lives)}</strong> lives touched</span>}
+                      {x.lives != null && <span className="lives"><strong>{formatLives(x.lives)}</strong> {siteText.livesLabel}</span>}
                     </div>
                   </article>
                 ))}
@@ -84,10 +84,10 @@ export default async function ProjectDetail({ params }: Props) {
 
         {next && (
           <section className="container section" style={{ paddingBottom: 0 }}>
-            <p className="label">Next project</p>
+            <p className="label">{projectPage.nextLabel}</p>
             <div className="next-project">
               <h2 className="h2">{next.name}</h2>
-              <Link href={`/our-work/${next.id}`} className="btn btn-outline">View project →</Link>
+              <Link href={`/our-work/${next.id}`} className="btn btn-outline">{projectPage.nextButton}</Link>
             </div>
           </section>
         )}
@@ -96,7 +96,7 @@ export default async function ProjectDetail({ params }: Props) {
           <div className="cta">
             <div {...ed("projectPage", projectPage.id)}>
               <h2>{projectPage.ctaTitle}</h2>
-              <p style={{ marginTop: 16 }}>Call {contact.phone} or write to {contact.email}</p>
+              <p style={{ marginTop: 16 }}>{fill(siteText.callLine, { phone: contact.phone, email: contact.email })}</p>
             </div>
             <Link href="/#contact" className="btn btn-primary">{projectPage.ctaButton}</Link>
           </div>

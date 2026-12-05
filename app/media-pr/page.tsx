@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Headlines } from "@/components/MediaSections";
 import PageHero from "@/components/PageHero";
 import SiteFooter from "@/components/SiteFooter";
-import { getSite } from "@/lib/cms";
+import { fill, getSite } from "@/lib/cms";
 import { ed } from "@/lib/edit";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,13 +12,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function MediaPR() {
-  const { campaignBodies, mediaBodies, mediaLeaders, mediaPage, mediaServices, contact } = await getSite();
+  const { campaignBodies, mediaBodies, mediaLeaders, mediaPage, mediaServices, contact, siteText } = await getSite();
   return (
     <>
       <main>
         <PageHero
           copyProps={ed("mediaPage", mediaPage.id)}
-          visual={<div className="ph-big"><strong>50+</strong><span>Organisations nationwide trust us</span></div>}
+          visual={<div className="ph-big"><strong>{mediaPage.heroStat}</strong><span>{mediaPage.heroStatLabel}</span></div>}
         >
           <p className="ph-eyebrow">{mediaPage.eyebrow}</p>
           <h1 className="ph-title">{mediaPage.title}</h1>
@@ -27,8 +27,8 @@ export default async function MediaPR() {
 
         <section className="container section">
           <div className="stack" style={{ gap: 16, marginBottom: 56 }}>
-            <p className="eyebrow">What we do</p>
-            <h2 className="h2">Four ways we build public trust</h2>
+            <p className="eyebrow">{mediaPage.servicesEyebrow}</p>
+            <h2 className="h2">{mediaPage.servicesTitle}</h2>
           </div>
           <div className="svc">
             {mediaServices.map((s) => (
@@ -43,7 +43,7 @@ export default async function MediaPR() {
         <section className="band-white">
           <div className="container section">
             <div className="stack" style={{ gap: 16, marginBottom: 56 }}>
-              <p className="eyebrow">Clients</p>
+              <p className="eyebrow">{mediaPage.clientsEyebrow}</p>
               <h2 {...ed("mediaPage", mediaPage.id)} className="h2">{mediaPage.clientsTitle}</h2>
             </div>
             <div className="client-cols">
@@ -70,7 +70,7 @@ export default async function MediaPR() {
         <section className="band-dark">
           <div className="container section">
             <div {...ed("mediaPage", mediaPage.id)} className="stack" style={{ gap: 16, maxWidth: 720 }}>
-              <p className="eyebrow eyebrow--light">Campaigns</p>
+              <p className="eyebrow eyebrow--light">{mediaPage.campaignEyebrow}</p>
               <h2 className="h2" style={{ color: "#fff" }}>{mediaPage.campaignTitle}</h2>
               <p style={{ color: "var(--on-dark-muted)", fontSize: 19 }}>{mediaPage.campaignText}</p>
             </div>
@@ -82,7 +82,7 @@ export default async function MediaPR() {
           <div className="cta">
             <div {...ed("mediaPage", mediaPage.id)}>
               <h2>{mediaPage.ctaTitle}</h2>
-              <p style={{ marginTop: 16 }}>Call {contact.phone} or write to {contact.email}</p>
+              <p style={{ marginTop: 16 }}>{fill(siteText.callLine, { phone: contact.phone, email: contact.email })}</p>
             </div>
             <Link href="/#contact" className="btn btn-primary">{mediaPage.ctaButton}</Link>
           </div>

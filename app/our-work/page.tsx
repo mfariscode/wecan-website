@@ -4,7 +4,7 @@ import { GalleryMarquee, Headlines, VisualStories } from "@/components/MediaSect
 import ProjectList from "@/components/ProjectList";
 import PageHero from "@/components/PageHero";
 import SiteFooter from "@/components/SiteFooter";
-import { getSite } from "@/lib/cms";
+import { fill, getSite } from "@/lib/cms";
 import { ed } from "@/lib/edit";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,13 +13,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OurWork() {
-  const { contact, ourWorkPage, projects, projectGroups } = await getSite();
+  const { contact, ourWorkPage, projects, projectGroups, siteText } = await getSite();
   return (
     <>
       <main>
         <PageHero
           copyProps={ed("ourWorkPage", ourWorkPage.id)}
-          visual={<div className="ph-big"><strong>{projects.length}</strong><span>Projects with MLAs, MPs and local bodies</span></div>}
+          visual={<div className="ph-big"><strong>{projects.length}</strong><span>{ourWorkPage.heroStatLabel}</span></div>}
         >
           <p className="ph-eyebrow">{ourWorkPage.eyebrow}</p>
           <h1 className="ph-title">{ourWorkPage.title}</h1>
@@ -38,7 +38,7 @@ export default async function OurWork() {
           <div className="cta">
             <div {...ed("ourWorkPage", ourWorkPage.id)}>
               <h2>{ourWorkPage.ctaTitle}</h2>
-              <p style={{ marginTop: 16 }}>Call {contact.phone} or write to {contact.email}</p>
+              <p style={{ marginTop: 16 }}>{fill(siteText.callLine, { phone: contact.phone, email: contact.email })}</p>
             </div>
             <Link href="/#contact" className="btn btn-primary">{ourWorkPage.ctaButton}</Link>
           </div>

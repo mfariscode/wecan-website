@@ -10,7 +10,7 @@ export default async function SiteFooter() {
       <div className="container">
         <div className="footer-top">
           <div className="stack" style={{ flex: "1 1 300px", gap: 14 }}>
-            <Image src="/images/wecan-logo-white.png" alt={siteText.siteName} width={669} height={662} className="footer-logo" />
+            <Image src={siteText.logoWhite || "/images/wecan-logo-white.png"} alt={siteText.siteName} width={669} height={662} className="footer-logo" />
             <span {...ed("siteText", siteText.id)} style={{ maxWidth: "36ch" }}>{siteText.footerBlurb}</span>
           </div>
           <nav aria-label="Footer" className="footer-cols">
@@ -38,7 +38,7 @@ export default async function SiteFooter() {
           </nav>
         </div>
         <div className="footer-bottom">
-          <span {...ed("siteText", siteText.id)}>© {new Date().getFullYear()} {siteText.footerCopyright}. All rights reserved.</span>
+          <span {...ed("siteText", siteText.id)}>© {new Date().getFullYear()} {siteText.footerCopyright}. {siteText.footerRights}</span>
           <span {...ed("siteText", siteText.id)}>{siteText.footerLegal}</span>
         </div>
       </div>

@@ -18,6 +18,7 @@ CREATE TABLE projects (
   name TEXT NOT NULL,
   place TEXT NOT NULL DEFAULT '',
   lead TEXT NOT NULL DEFAULT '',
+  leader_id INTEGER, -- items.id of a 'leaders' record; when set it replaces the free-text lead
   text TEXT NOT NULL DEFAULT '',
   facts TEXT NOT NULL DEFAULT '[]',
   image TEXT NOT NULL DEFAULT '',

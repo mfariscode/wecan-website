@@ -148,11 +148,11 @@ export default async function Home() {
             </div>
             <div className="stack" style={{ gap: 14, paddingTop: 8 }}>
               <div className="contact-line">
-                <span className="label">Phone</span>
+                <span className="label">{siteText.phoneLabel}</span>
                 <strong><a {...ed("contact", contact.id)} href={contact.phoneHref} style={{ color: "inherit", textDecoration: "none" }}>{contact.phone}</a></strong>
               </div>
               <div className="contact-line">
-                <span className="label">Email</span>
+                <span className="label">{siteText.emailLabel}</span>
                 <strong><a href={`mailto:${contact.email}`} style={{ color: "inherit", textDecoration: "none" }}>{contact.email}</a></strong>
               </div>
             </div>
@@ -163,10 +163,10 @@ export default async function Home() {
             subject={homePage.formSubject}
             submitLabel={homePage.formButton}
             fields={[
-              { id: "c-name", label: "Name", autoComplete: "name", required: true },
-              { id: "c-phone", label: "Phone", type: "tel", autoComplete: "tel" },
-              { id: "c-email", label: "Email", type: "email", autoComplete: "email", wide: true },
-              { id: "c-msg", label: "Message", type: "textarea", required: true },
+              { id: "c-name", label: siteText.formName, autoComplete: "name", required: true },
+              { id: "c-phone", label: siteText.phoneLabel, type: "tel", autoComplete: "tel" },
+              { id: "c-email", label: siteText.emailLabel, type: "email", autoComplete: "email", wide: true },
+              { id: "c-msg", label: siteText.formMessage, type: "textarea", required: true },
             ]}
           />
         </section>

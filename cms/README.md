@@ -36,3 +36,7 @@ Edit `src/collections.ts`. Admin forms follow it automatically. Table columns fo
 ## Page text
 Every heading, paragraph and button label is a field in a "page text" record (Home, About, Internship, Our Work, Project detail, Media & PR, Site-wide). Records are created automatically from the defaults in `src/collections.ts` the first time the API is read; new fields appear with their default and only get stored when saved.
 Existing databases: `npx wrangler d1 execute wecan-cms --remote --file=migrations/0002-page-text.sql` (adds the founders, story steps, disciplines, internship numbers and checklist lists). Deploy the CMS before the site.
+
+## Leaders & designations
+People live in **Projects → Leaders & bodies** (name, designation, constituency, photo). Projects and the Media & PR "Leaders we work with" list point at a leader, so a designation change or a newly elected MLA/MP is one edit; the public API fills `lead` from it. Deleting a leader, project or focus area that is still referenced is refused with a message listing what uses it.
+Existing databases: `npx wrangler d1 execute wecan-cms --remote --file=migrations/0003-leaders.sql` (adds `projects.leader_id`, creates the leaders from the current project leads and links them). Run it once, deploy the CMS, then the site.

@@ -19,6 +19,8 @@ export default async function Internship() {
       <main>
         <PageHero
           copyProps={ed("internshipPage", internshipPage.id)}
+          ctaLabel={internshipPage.headerButton}
+          ctaHref={internshipPage.headerButtonLink}
           visual={<Image src={internshipPage.heroImage} alt="" width={1400} height={788} priority className="ph-card" sizes="(max-width: 900px) 100vw, 480px" />}
         >
           <p className="ph-eyebrow">{internshipPage.heroEyebrow}</p>
@@ -53,7 +55,7 @@ export default async function Internship() {
         <section id="programmes" className="band-white">
           <div className="container section">
             <div {...ed("internshipPage", internshipPage.id)} className="stack" style={{ gap: 16, marginBottom: 48 }}>
-              <p className="eyebrow">Past programmes</p>
+              <p className="eyebrow">{internshipPage.programmesEyebrow}</p>
               <h2 className="h2">{internshipPage.programmesTitle}</h2>
               <p className="lead muted" style={{ maxWidth: "52ch" }}>{internshipPage.programmesText}</p>
             </div>
@@ -87,11 +89,11 @@ export default async function Internship() {
               subject={internshipPage.formSubject}
               submitLabel={internshipPage.formButton}
               fields={[
-                { id: "a-name", label: "Name", autoComplete: "name", required: true },
-                { id: "a-phone", label: "Phone", type: "tel", autoComplete: "tel" },
-                { id: "a-email", label: "Email", type: "email", autoComplete: "email", required: true, wide: true },
-                { id: "a-college", label: "College or university", wide: true },
-                { id: "a-msg", label: "Why do you want to join?", type: "textarea" },
+                { id: "a-name", label: siteText.formName, autoComplete: "name", required: true },
+                { id: "a-phone", label: siteText.phoneLabel, type: "tel", autoComplete: "tel" },
+                { id: "a-email", label: siteText.emailLabel, type: "email", autoComplete: "email", required: true, wide: true },
+                { id: "a-college", label: internshipPage.formCollege, wide: true },
+                { id: "a-msg", label: internshipPage.formWhy, type: "textarea" },
               ]}
             />
           </div>
