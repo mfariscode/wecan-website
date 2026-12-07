@@ -1035,3 +1035,16 @@ p { margin: 0; }
   .stat-label { font-size: 10px; letter-spacing: .06em; }
   .stats-band { background: linear-gradient(180deg, rgba(12,22,56,0) 0%, rgba(12,22,56,.4) 55%); }
 }
+
+/* Desktop: bigger partner logos, centred between the hero and the testimonials (equal space above and below) */
+@media (min-width: 901px) {
+  .partner-marquee .marquee-group > * { height: 88px; margin-right: 80px; }
+  .partner-marquee img { max-width: 200px; max-height: 76px; }
+  .partners-wrap { padding-block: 48px 0; }
+  .partners-wrap + section > .section { padding-top: 48px; }
+}
+
+/* Project page: each programme sits in its own bordered box */
+.program-card { border: 1px solid var(--line-strong); border-radius: 16px; padding: 14px; background: var(--paper); transition: border-color .2s ease; }
+.program-card:hover { border-color: var(--ink); }
+.program-body { padding: 18px 6px 6px; }
