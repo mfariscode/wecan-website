@@ -235,6 +235,17 @@ function widget(f, value, set, ctx) {
       sel.addEventListener("change", () => set(sel.value));
       return sel;
     }
+    case "refs": {
+      const target = col(f.ref);
+      const chosen = new Set((Array.isArray(value) ? value : value == null || value === "" ? [] : [value]).map(String));
+      set([...chosen]);
+      return h("div", { class: "multi" }, (cache[f.ref] ?? []).map((r) => {
+        const cb = h("input", { type: "checkbox" });
+        cb.checked = chosen.has(String(r.id));
+        cb.addEventListener("change", () => { cb.checked ? chosen.add(String(r.id)) : chosen.delete(String(r.id)); set([...chosen]); });
+        return h("label", {}, cb, r[target.title] || String(r.id));
+      }));
+    }
     case "projects": {
       const chosen = new Set(value ?? []);
       return h("div", { class: "multi" }, (cache.projects ?? []).map((p) => {
@@ -261,7 +272,7 @@ async function formView(key, id, opts) {
   await Promise.all([
     load("categories"),
     c.fields.some((f) => f.type === "projects") ? load("projects") : null,
-    ...c.fields.filter((f) => f.type === "ref").map((f) => load(f.ref)),
+    ...c.fields.filter((f) => f.type === "ref" || f.type === "refs").map((f) => load(f.ref)),
   ]);
   const rec = isNew ? { published: true } : (await load(key)).find((r) => String(r.id) === String(id));
   if (!rec) throw new Error("Not found");

@@ -2,7 +2,7 @@
 
 export type FieldType =
   | "text" | "textarea" | "image" | "url" | "number" | "list" | "color"
-  | "category" | "projects" | "select" | "boolean" | "ref";
+  | "category" | "projects" | "select" | "boolean" | "ref" | "refs";
 
 export type Field = {
   key: string;
@@ -11,7 +11,7 @@ export type Field = {
   required?: boolean;
   help?: string;
   options?: string[];
-  ref?: string; // for type "ref": key of the collection this field points to
+  ref?: string; // for type "ref"/"refs": key of the collection this field points to
   default?: string; // single collections only: used until the field is first saved
 };
 
@@ -77,7 +77,7 @@ export const collections: Collection[] = [
     key: "programs", label: "Programs", singular: "program", group: "Programs", table: "items", title: "name", subtitle: "project", ordered: true,
     fields: [
       { key: "name", label: "Program name", type: "text", required: true },
-      { key: "focusArea", label: "Focus area", type: "ref", ref: "focusAreas", required: true, help: "Shown under this focus area on the home page." },
+      { key: "focusArea", label: "Focus areas", type: "refs", ref: "focusAreas", required: true, help: "Tick one or more. The program is listed under each ticked focus area on the home page." },
       { key: "project", label: "Project", type: "ref", ref: "projects", required: true, help: "Listed on this project's detail page." },
       { key: "text", label: "Description", type: "textarea" },
       { key: "img", label: "Photo", type: "image" },
