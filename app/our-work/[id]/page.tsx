@@ -21,7 +21,7 @@ export default async function ProjectDetail({ params }: Props) {
   const p = projects.find((x) => x.id === id);
   if (!p) notFound();
   const next = projects[(projects.indexOf(p) + 1) % projects.length];
-  const areaName = (areaId: string) => focusAreas.find((f) => String(f.id) === areaId)?.name;
+  const areaNames = (ids: string[]) => ids.map((id) => focusAreas.find((f) => String(f.id) === id)?.name).filter(Boolean) as string[];
 
   return (
     <>
@@ -68,7 +68,7 @@ export default async function ProjectDetail({ params }: Props) {
                       </div>
                     )}
                     <div className="program-body">
-                      {areaName(x.focusAreaId) && <span className="body-tag label">{areaName(x.focusAreaId)}</span>}
+                      {areaNames(x.focusAreaIds).length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{areaNames(x.focusAreaIds).map((n) => <span key={n} className="body-tag label">{n}</span>)}</div>}
                       <h3>{x.name}</h3>
                       {x.text && <p>{x.text}</p>}
                       {x.lives != null && <span className="lives"><strong>{formatLives(x.lives)}</strong> {siteText.livesLabel}</span>}

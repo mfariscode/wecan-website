@@ -27,7 +27,7 @@ export type Program = {
   lives: number | null;
   projectId: string;
   projectName: string;
-  focusAreaId: string;
+  focusAreaIds: string[];
 };
 
 /** A page-text record: every field is a string (empty if the CMS has not sent it yet). `id` feeds the visual editor. */
@@ -62,7 +62,7 @@ export const getSite = cache(async () => {
     .map((x) => ({
       id: x.id, name: x.name, text: x.text ?? "", img: x.img ?? "",
       lives: typeof x.lives === "number" ? x.lives : null,
-      projectId: String(x.project), projectName: projectName.get(String(x.project))!, focusAreaId: String(x.focusArea),
+      projectId: String(x.project), projectName: projectName.get(String(x.project))!, focusAreaIds: (Array.isArray(x.focusArea) ? x.focusArea : x.focusArea == null ? [] : [x.focusArea]).map(String),
     }));
 
   const projects: Project[] = s.projects.map((p: Raw) => {
@@ -112,7 +112,7 @@ export const getSite = cache(async () => {
     campaignBodies: s.campaignBodies as { id: number; name: string }[],
     focusAreas: (s.focusAreas as Raw[]).map((f) => ({
       id: f.id as number, name: f.name as string, short: f.short as string, tint: f.tint as string, icon: f.icon as string, fact: f.fact as string,
-      programs: programs.filter((x) => x.focusAreaId === String(f.id)),
+      programs: programs.filter((x) => x.focusAreaIds.includes(String(f.id))),
     })),
     projects,
     projectGroups: [{ key: "all", label: (s.ourWorkPage?.filterAll as string) || "All projects" }, ...groups.map((g) => ({ key: g.id as string, label: g.name as string }))],

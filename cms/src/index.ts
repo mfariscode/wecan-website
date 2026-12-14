@@ -79,7 +79,7 @@ function missing(c: Collection, data: Row, creating: boolean): string | null {
     if (!f.required) continue;
     if (!creating && data[f.key] === undefined) continue;
     const v = data[f.key];
-    if (v === undefined || v === null || v === "") return `${f.label} is required`;
+    if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return `${f.label} is required`;
   }
   return null;
 }
@@ -88,14 +88,16 @@ function missing(c: Collection, data: Row, creating: boolean): string | null {
 async function badRef(db: D1Database, c: Collection, data: Row): Promise<string | null> {
   for (const f of c.fields) {
     const v = data[f.key];
-    if (f.type !== "ref" || v === undefined || v === null || v === "") continue;
+    if ((f.type !== "ref" && f.type !== "refs") || v === undefined || v === null || v === "") continue;
     const target = byKey.get(f.ref!);
     if (!target) continue;
-    const row =
-      target.table === "items"
-        ? await db.prepare("SELECT 1 x FROM items WHERE collection=? AND CAST(id AS TEXT)=?").bind(target.key, String(v)).first()
-        : await db.prepare(`SELECT 1 x FROM ${target.table} WHERE CAST(id AS TEXT)=?`).bind(String(v)).first();
-    if (!row) return `${f.label}: the chosen ${target.singular} no longer exists`;
+    for (const one of Array.isArray(v) ? v : [v]) {
+      const row =
+        target.table === "items"
+          ? await db.prepare("SELECT 1 x FROM items WHERE collection=? AND CAST(id AS TEXT)=?").bind(target.key, String(one)).first()
+          : await db.prepare(`SELECT 1 x FROM ${target.table} WHERE CAST(id AS TEXT)=?`).bind(String(one)).first();
+      if (!row) return `${f.label}: a chosen ${target.singular} no longer exists`;
+    }
   }
   return null;
 }
@@ -257,10 +259,12 @@ async function usedBy(db: D1Database, target: Collection, id: string): Promise<s
   const found: string[] = [];
   for (const other of collections) {
     for (const f of other.fields) {
-      if (f.type !== "ref" || f.ref !== target.key) continue;
+      if ((f.type !== "ref" && f.type !== "refs") || f.ref !== target.key) continue;
       const stmt =
         other.table === "items"
-          ? db.prepare("SELECT COUNT(*) n FROM items WHERE collection=? AND CAST(json_extract(data, ?) AS TEXT)=?").bind(other.key, `$.${f.key}`, id)
+          ? db.prepare(
+              "SELECT COUNT(*) n FROM items WHERE collection=? AND (CAST(json_extract(data, ?) AS TEXT)=? OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_type(data, ?)='array' THEN json_extract(data, ?) ELSE '[]' END) WHERE CAST(value AS TEXT)=?))",
+            ).bind(other.key, `$.${f.key}`, id, `$.${f.key}`, `$.${f.key}`, id)
           : db.prepare(`SELECT COUNT(*) n FROM ${other.table} WHERE CAST(${f.key} AS TEXT)=?`).bind(id);
       const n = (await stmt.first<{ n: number }>())?.n ?? 0;
       if (n) found.push(`${n} ${n === 1 ? other.singular : other.label.toLowerCase()}`);
