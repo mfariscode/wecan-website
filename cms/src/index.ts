@@ -283,6 +283,10 @@ app.delete("/api/admin/c/:key/:id", async (c) => {
     const projs = await db.prepare("SELECT COUNT(*) n FROM projects WHERE category_id=?").bind(id).first<{ n: number }>();
     if (kids?.n || projs?.n) return c.json({ error: "Category still has sub-categories or projects. Move or delete them first." }, 409);
   }
+  if (col.key === "giftInstitutions") {
+    const n = (await db.prepare("SELECT COUNT(*) n FROM sponsorships WHERE institution_id=?").bind(id).first<{ n: number }>())?.n ?? 0;
+    if (n) return c.json({ error: `Cannot delete: ${n} sponsorship${n === 1 ? "" : "s"} point at this institution. Hide it instead (untick “Visible on site”).` }, 409);
+  }
   const inUse = await usedBy(db, col, id);
   if (inUse) return c.json({ error: `Cannot delete: still used by ${inUse}. Reassign or delete those first.` }, 409);
   const stmt = col.table === "items" ? db.prepare("DELETE FROM items WHERE id=? AND collection=?").bind(id, col.key) : db.prepare(`DELETE FROM ${col.table} WHERE id=?`).bind(id);
@@ -361,10 +365,10 @@ async function loadSite(c: { env: Env["Bindings"] }) {
     categories: cats.results.map((r) => fromRow(byKey.get("categories")!, r)),
     projects: projs.results.map((r) => fromRow(byKey.get("projects")!, r)),
   };
-  for (const col of itemCollections) site[col.key] = col.single ? null : [];
+  for (const col of itemCollections) if (!col.private) site[col.key] = col.single ? null : [];
   for (const r of items.results) {
     const col = byKey.get(r.collection as string);
-    if (!col) continue;
+    if (!col || col.private) continue;
     const obj = fromRow(col, r);
     if (col.single) site[col.key] = obj;
     else (site[col.key] as Row[]).push(obj);
@@ -428,6 +432,273 @@ app.get("/api/v1/projects/:id", async (c) => {
   const site = await loadSite(c);
   const p = (site.projects as { id: string }[]).find((x) => x.id === c.req.param("id"));
   return p ? c.json(absolutize(p, new URL(c.req.url).origin)) : c.json({ error: "Not found" }, 404);
+});
+
+// ---------- gift campaign (JOYBOX) ----------
+
+const SPONSOR_STATUSES = ["new", "contacted", "confirmed", "received", "distributed", "cancelled"];
+const PLEDGED = ["confirmed", "received", "distributed"]; // statuses that count against an institution's need
+const REG_STATUSES = ["new", "verified", "rejected"];
+const PLEDGED_SQL = PLEDGED.map((x) => `'${x}'`).join(",");
+
+type JoyLine = { needId: string; giftId: string; gift: string; kind: string; qty: number };
+
+const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+
+async function itemRows(db: D1Database, collection: string, publishedOnly = true): Promise<Row[]> {
+  const col = byKey.get(collection)!;
+  const { results } = await db
+    .prepare(`SELECT * FROM items WHERE collection=? ${publishedOnly ? "AND published=1" : ""} ORDER BY sort, id`)
+    .bind(collection)
+    .all<Row>();
+  return results.map((r) => fromRow(col, r));
+}
+
+/** needId -> quantity already confirmed by sponsors (optionally ignoring one sponsorship). */
+async function pledgedByNeed(db: D1Database, exceptId?: number): Promise<Map<string, number>> {
+  const { results } = await db
+    .prepare(`SELECT id, lines FROM sponsorships WHERE status IN (${PLEDGED_SQL})`)
+    .all<{ id: number; lines: string }>();
+  const out = new Map<string, number>();
+  for (const r of results) {
+    if (r.id === exceptId) continue;
+    for (const l of JSON.parse(r.lines) as JoyLine[]) out.set(String(l.needId), (out.get(String(l.needId)) ?? 0) + Number(l.qty));
+  }
+  return out;
+}
+
+async function campaignClosed(db: D1Database) {
+  await ensureSingles(db);
+  const row = await db.prepare("SELECT data FROM items WHERE collection='joyboxPage' LIMIT 1").first<{ data: string }>();
+  return (row ? JSON.parse(row.data).campaignStatus : "Open") === "Closed";
+}
+
+// Public read model for the /joybox pages. Never includes phone numbers, emails, coordinators, venues or addresses.
+app.get("/api/v1/joybox", async (c) => {
+  c.header("cache-control", "public, max-age=10, stale-while-revalidate=60");
+  const db = c.env.DB;
+  const [cats, gifts, insts, needs, pledged, sponsors] = await Promise.all([
+    itemRows(db, "giftCategories"), itemRows(db, "gifts"), itemRows(db, "giftInstitutions"), itemRows(db, "giftNeeds"),
+    pledgedByNeed(db),
+    db.prepare(`SELECT institution_id, name, anonymous FROM sponsorships WHERE status IN (${PLEDGED_SQL}) ORDER BY id`).all<Row>(),
+  ]);
+  const giftById = new Map(gifts.map((g) => [String(g.id), g]));
+  const names = new Map<string, { name: string | null }[]>();
+  for (const s of sponsors.results) {
+    const k = String(s.institution_id);
+    names.set(k, [...(names.get(k) ?? []), { name: s.anonymous ? null : String(s.name) }]);
+  }
+  const body = {
+    open: !(await campaignClosed(db)),
+    categories: cats.map((x) => ({ id: String(x.id), name: x.name, blurb: x.blurb ?? "", who: x.who ?? "" })),
+    institutions: insts.map((i) => {
+      const list = needs
+        .filter((n) => String(n.institution) === String(i.id) && giftById.has(String(n.gift)))
+        .map((n) => {
+          const g = giftById.get(String(n.gift))!;
+          const needed = Number(n.quantity) || 0;
+          const done = pledged.get(String(n.id)) ?? 0;
+          return { id: String(n.id), giftId: String(g.id), gift: g.name, kind: g.kind || "Kit", includes: g.includes ?? "", needed, pledged: Math.min(done, needed), remaining: Math.max(needed - done, 0) };
+        })
+        .filter((n) => n.needed > 0);
+      return {
+        id: String(i.id), name: i.name, categoryId: String(i.beneficiary), district: i.district, beneficiaries: i.beneficiaries ?? null,
+        photo: i.photo ?? "", about: i.about ?? "", programmeDate: i.programmeDate ?? "", programmeTime: i.programmeTime ?? "",
+        needs: list, fulfilled: list.length > 0 && list.every((n) => n.remaining <= 0), sponsors: (names.get(String(i.id)) ?? []).slice(-50),
+      };
+    }),
+  };
+  return c.json(absolutize(body, new URL(c.req.url).origin));
+});
+
+// Public submit endpoints: called from the browser by the website, so CORS is limited to it.
+const allowedOrigin = (origin: string, env: Env["Bindings"]) => {
+  let site = "";
+  try { site = new URL(env.SITE_URL).origin; } catch { /* no site url */ }
+  return origin === site || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ? origin : "";
+};
+app.use("/api/submit/*", (c, next) =>
+  cors({ origin: (o) => allowedOrigin(o, c.env), allowMethods: ["POST", "OPTIONS"], allowHeaders: ["content-type"], maxAge: 600 })(c, next),
+);
+
+/** Cheap bot filters: the hidden "website" field must stay empty and the form must have been open for a couple of seconds. Bots get a fake success. */
+const looksLikeBot = (b: Row) => !!text(b.website, 10) || (typeof b.t === "number" && Date.now() - b.t < 2000);
+const fail = (c: { json: (b: unknown, s: number) => Response }, error: string, status = 400, code?: string) => c.json({ error, code }, status);
+
+async function tooMany(c: { env: Env["Bindings"]; req: { header: (k: string) => string | undefined } }, table: "sponsorships" | "registrations") {
+  const hash = await sign(c.env.ADMIN_PASSWORD || "dev", c.req.header("cf-connecting-ip") ?? "local");
+  const n = (await c.env.DB.prepare(`SELECT COUNT(*) n FROM ${table} WHERE ip_hash=? AND created_at > datetime('now','-1 hour')`).bind(hash).first<{ n: number }>())?.n ?? 0;
+  return { hash, limited: n >= 6 };
+}
+
+app.post("/api/submit/sponsor", async (c) => {
+  const b = await c.req.json<Row>().catch(() => null);
+  if (!b) return fail(c, "Bad request");
+  if (looksLikeBot(b)) return c.json({ ok: true });
+  const db = c.env.DB;
+  if (await campaignClosed(db)) return fail(c, "This campaign is closed.", 403, "closed");
+  const rate = await tooMany(c, "sponsorships");
+  if (rate.limited) return fail(c, "Too many requests. Please try again later.", 429);
+
+  const name = text(b.name, 100);
+  const phone = text(b.phone, 25).replace(/[^\d+]/g, "");
+  const email = text(b.email, 120);
+  if (name.length < 2) return fail(c, "Please enter your name.");
+  if (phone.replace(/\D/g, "").length < 8 || phone.replace(/\D/g, "").length > 15) return fail(c, "Please enter a valid contact number.");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(c, "Please enter a valid email or leave it empty.");
+  if (b.consent !== true) return fail(c, "Please tick the consent box.");
+
+  const inst = (await itemRows(db, "giftInstitutions")).find((i) => String(i.id) === String(b.institutionId));
+  if (!inst) return fail(c, "This institution is no longer available.", 404);
+  const [needs, gifts, cats, pledged] = await Promise.all([itemRows(db, "giftNeeds"), itemRows(db, "gifts"), itemRows(db, "giftCategories"), pledgedByNeed(db)]);
+
+  const wanted = new Map<string, number>();
+  for (const l of Array.isArray(b.lines) ? (b.lines as Row[]).slice(0, 30) : []) {
+    const qty = Math.floor(Number(l.qty));
+    if (!(qty >= 1)) continue;
+    wanted.set(String(l.needId), (wanted.get(String(l.needId)) ?? 0) + qty);
+  }
+  if (!wanted.size) return fail(c, "Please choose at least one gift.");
+  const lines: JoyLine[] = [];
+  for (const [needId, qty] of wanted) {
+    const need = needs.find((n) => String(n.id) === needId && String(n.institution) === String(inst.id));
+    const gift = need && gifts.find((g) => String(g.id) === String(need.gift));
+    if (!need || !gift) return fail(c, "One of the gifts is no longer needed. Please refresh and choose again.", 409, "remaining");
+    const left = (Number(need.quantity) || 0) - (pledged.get(needId) ?? 0);
+    if (qty > left) return fail(c, `Only ${Math.max(left, 0)} of “${gift.name}” still needed.`, 409, "remaining");
+    lines.push({ needId, giftId: String(gift.id), gift: String(gift.name), kind: String(gift.kind || "Kit"), qty });
+  }
+  const category = cats.find((x) => String(x.id) === String(inst.beneficiary));
+  const r = await db
+    .prepare("INSERT INTO sponsorships (name, bio, phone, email, anonymous, institution_id, institution_name, category_name, district, beneficiaries, lines, ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(name, text(b.bio, 600), phone, email, b.anonymous === true ? 1 : 0, inst.id, inst.name, category?.name ?? "", inst.district ?? "", inst.beneficiaries ?? null, JSON.stringify(lines), rate.hash)
+    .run();
+  return c.json({ ok: true, id: r.meta.last_row_id });
+});
+
+app.post("/api/submit/institution", async (c) => {
+  const b = await c.req.json<Row>().catch(() => null);
+  if (!b) return fail(c, "Bad request");
+  if (looksLikeBot(b)) return c.json({ ok: true });
+  const db = c.env.DB;
+  if (await campaignClosed(db)) return fail(c, "This campaign is closed.", 403, "closed");
+  const rate = await tooMany(c, "registrations");
+  if (rate.limited) return fail(c, "Too many requests. Please try again later.", 429);
+
+  const institution = text(b.institutionName, 150);
+  const phone = text(b.phone, 25).replace(/[^\d+]/g, "");
+  const email = text(b.email, 120);
+  const cat = (await itemRows(db, "giftCategories")).find((x) => String(x.id) === String(b.categoryId));
+  if (institution.length < 3) return fail(c, "Please enter the institution name.");
+  if (!cat) return fail(c, "Please choose the type of institution.");
+  if (!text(b.district, 60)) return fail(c, "Please choose the district.");
+  if (phone.replace(/\D/g, "").length < 8 || phone.replace(/\D/g, "").length > 15) return fail(c, "Please enter a valid contact number.");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(c, "Please enter a valid email or leave it empty.");
+  if (b.consent !== true) return fail(c, "Please tick the consent box.");
+  const count = b.beneficiaries === "" || b.beneficiaries == null ? null : Math.floor(Number(b.beneficiaries));
+  const r = await db
+    .prepare("INSERT INTO registrations (institution_name, category_name, district, address, contact_person, phone, email, beneficiaries, needs, ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .bind(institution, cat.name, text(b.district, 60), text(b.address, 400), text(b.contactPerson, 100), phone, email, count != null && count >= 0 ? count : null, text(b.needs, 1500), rate.hash)
+    .run();
+  return c.json({ ok: true, id: r.meta.last_row_id });
+});
+
+// ----- admin inbox: sponsorships and institution sign-ups -----
+
+const INBOX = { sponsorships: SPONSOR_STATUSES, registrations: REG_STATUSES } as const;
+type Kind = keyof typeof INBOX;
+const kindOf = (v: string): Kind | null => (v === "sponsorships" || v === "registrations" ? v : null);
+
+const csvCell = (v: unknown) => {
+  let s = v == null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formula injection
+  return `"${s.replace(/"/g, '""')}"`;
+};
+
+app.get("/api/admin/inbox/:kind", async (c) => {
+  const kind = kindOf(c.req.param("kind"));
+  if (!kind) return c.notFound();
+  const { results } = await c.env.DB.prepare(`SELECT * FROM ${kind} ORDER BY id DESC`).all<Row>();
+  const rows = results.map((r) => (kind === "sponsorships" ? { ...r, anonymous: !!r.anonymous, lines: JSON.parse((r.lines as string) || "[]") } : r));
+  if (c.req.query("format") !== "csv") return c.json({ statuses: INBOX[kind], rows });
+  const head = kind === "sponsorships"
+    ? ["id", "received", "status", "sponsor", "phone", "email", "anonymous", "bio", "institution", "group", "district", "beneficiaries", "gifts", "notes"]
+    : ["id", "received", "status", "institution", "type", "district", "address", "contact person", "phone", "email", "beneficiaries", "gifts wanted", "notes"];
+  const lines = rows.map((r: Row) =>
+    kind === "sponsorships"
+      ? [r.id, r.created_at, r.status, r.name, r.phone, r.email, r.anonymous ? "yes" : "no", r.bio, r.institution_name, r.category_name, r.district, r.beneficiaries, (r.lines as JoyLine[]).map((l) => `${l.qty} x ${l.gift}`).join("; "), r.notes]
+      : [r.id, r.created_at, r.status, r.institution_name, r.category_name, r.district, r.address, r.contact_person, r.phone, r.email, r.beneficiaries, r.needs, r.notes],
+  );
+  const csv = [head, ...lines].map((l) => l.map(csvCell).join(",")).join("\r\n");
+  return new Response("﻿" + csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="joybox-${kind}.csv"` } });
+});
+
+app.put("/api/admin/inbox/:kind/:id", async (c) => {
+  const kind = kindOf(c.req.param("kind"));
+  if (!kind) return c.notFound();
+  const id = Number(c.req.param("id"));
+  const b = await c.req.json<Row>();
+  const db = c.env.DB;
+  const row = await db.prepare(`SELECT * FROM ${kind} WHERE id=?`).bind(id).first<Row>();
+  if (!row) return c.notFound();
+  const status = b.status === undefined ? String(row.status) : String(b.status);
+  if (!(INBOX[kind] as readonly string[]).includes(status)) return c.json({ error: "Unknown status" }, 400);
+  if (kind === "sponsorships" && PLEDGED.includes(status)) {
+    // Confirming must not promise more than the institution still needs.
+    const [needs, pledged] = await Promise.all([itemRows(db, "giftNeeds", false), pledgedByNeed(db, id)]);
+    for (const l of JSON.parse(row.lines as string) as JoyLine[]) {
+      const need = needs.find((n) => String(n.id) === String(l.needId));
+      if (!need) continue;
+      const left = (Number(need.quantity) || 0) - (pledged.get(String(l.needId)) ?? 0);
+      if (l.qty > left) return c.json({ error: `Cannot confirm: “${l.gift}” needs ${need.quantity}, and ${(Number(need.quantity) || 0) - left} are already confirmed. Only ${Math.max(left, 0)} left.` }, 409);
+    }
+  }
+  await db.prepare(`UPDATE ${kind} SET status=?, notes=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(status, text(b.notes ?? row.notes, 3000), id).run();
+  return c.json({ ok: true });
+});
+
+app.delete("/api/admin/inbox/:kind/:id", async (c) => {
+  const kind = kindOf(c.req.param("kind"));
+  if (!kind) return c.notFound();
+  await c.env.DB.prepare(`DELETE FROM ${kind} WHERE id=?`).bind(Number(c.req.param("id"))).run();
+  return c.json({ ok: true });
+});
+
+/** Turn an institution sign-up into a hidden institution record the team can finish and publish. */
+app.post("/api/admin/inbox/registrations/:id/approve", async (c) => {
+  const id = Number(c.req.param("id"));
+  const db = c.env.DB;
+  const r = await db.prepare("SELECT * FROM registrations WHERE id=?").bind(id).first<Row>();
+  if (!r) return c.notFound();
+  if (r.institution_ref) return c.json({ error: "An institution was already created from this sign-up." }, 409);
+  const cat = (await itemRows(db, "giftCategories", false)).find((x) => x.name === r.category_name);
+  const data = {
+    name: r.institution_name, beneficiary: cat ? String(cat.id) : "", district: r.district, beneficiaries: r.beneficiaries,
+    about: "", coordinator: r.contact_person, coordinatorPhone: r.phone, address: r.address,
+  };
+  const max = (await db.prepare("SELECT COALESCE(MAX(sort),0) m FROM items WHERE collection='giftInstitutions'").first<{ m: number }>())?.m ?? 0;
+  const ins = await db.prepare("INSERT INTO items (collection, data, sort, published) VALUES ('giftInstitutions', ?, ?, 0)").bind(JSON.stringify(data), max + 1).run();
+  const ref = ins.meta.last_row_id;
+  await db.prepare("UPDATE registrations SET status='verified', institution_ref=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(ref, id).run();
+  return c.json({ ok: true, institutionId: ref });
+});
+
+/** Ready-to-send invitation text (campaign PDF section 8) for a sponsorship. */
+app.get("/api/admin/inbox/sponsorships/:id/invitation", async (c) => {
+  const db = c.env.DB;
+  const s = await db.prepare("SELECT * FROM sponsorships WHERE id=?").bind(Number(c.req.param("id"))).first<Row>();
+  if (!s) return c.notFound();
+  const inst = (await itemRows(db, "giftInstitutions", false)).find((i) => String(i.id) === String(s.institution_id));
+  const tbc = "[to be confirmed]";
+  const textBody = [
+    "JOYBOX", "Pack a Little Joy. Share a Lot of Love.", "", "OFFICIAL INVITATION", "",
+    `Dear ${s.name},`, "",
+    `Thank you for your generous support of JOYBOX, the Christmas and New Year giving initiative of WE CAN Social Innovators. Your gift will bring happiness and meaningful support to the ${s.category_name || "beneficiaries"} of ${s.institution_name}, ${s.district}.`, "",
+    "We warmly invite you to join us for the Christmas and New Year gifting programme, and to see for yourself the joy your kindness brings.", "",
+    `- Date: ${inst?.programmeDate || tbc}`, `- Time: ${inst?.programmeTime || tbc}`, `- Venue: ${inst?.venue || tbc}`, `- Address: ${inst?.address || tbc}`, "",
+    "We look forward to celebrating with you.", "", "With gratitude,", "Team JOYBOX", "WE CAN Social Innovators",
+  ].join("\n");
+  return c.json({ text: textBody });
 });
 
 // Anything else: the admin UI (static assets).

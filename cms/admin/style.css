@@ -131,3 +131,20 @@ main.full{max-width:none;padding:0}
 .vadd{margin-bottom:12px}
 @media(max-width:780px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:20px 16px}.hide-s{display:none}}
 @media(max-width:900px){.vmain{flex-direction:column}.vpanel{width:auto;height:50vh;border-left:0;border-top:1px solid var(--line)}}
+
+/* gift campaign inbox */
+.pill.st-new{background:#eef2ff;color:#3b5bfd}
+.pill.st-contacted,.pill.st-verified{background:#fff7e0;color:#9a6700}
+.pill.st-confirmed{background:#e3f6ec;color:#067647}
+.pill.st-received,.pill.st-distributed{background:#d5f0e1;color:#05603a}
+.pill.st-cancelled,.pill.st-rejected{background:#f2f2f4;color:var(--muted)}
+.detail .kv{display:flex;gap:14px;padding:7px 0;border-bottom:1px solid #f2f2f4}
+.detail .kv>span{flex:0 0 130px;color:var(--faint)}
+.detail .kv b{font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+.detail .field{margin-top:14px}
+.detail textarea{width:100%;min-height:80px;padding:8px 10px;border:1px solid #dcdce0;border-radius:8px}
+.detail select{padding:8px 10px;border:1px solid #dcdce0;border-radius:8px;background:#fff}
+.detail .bar{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.detail .bar .sp{flex:1}
+.modal .mb.detail{display:block}
+.tbl .tag{margin-left:8px}

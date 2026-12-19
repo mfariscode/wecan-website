@@ -2,6 +2,8 @@
 DROP TABLE IF EXISTS projects;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS items;
+DROP TABLE IF EXISTS sponsorships;
+DROP TABLE IF EXISTS registrations;
 
 -- Hierarchical. Root row id='projects' is the parent category all projects live under.
 CREATE TABLE categories (
@@ -39,3 +41,47 @@ CREATE TABLE items (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX items_coll ON items(collection, sort);
+
+-- Gift campaign (JOYBOX): public submissions. Content for it lives in `items` (giftCategories, gifts, giftInstitutions, giftNeeds).
+
+CREATE TABLE sponsorships (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  status TEXT NOT NULL DEFAULT 'new', -- new, contacted, confirmed, received, distributed, cancelled
+  name TEXT NOT NULL,
+  bio TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL,
+  email TEXT NOT NULL DEFAULT '',
+  anonymous INTEGER NOT NULL DEFAULT 0,
+  institution_id INTEGER NOT NULL, -- items.id of a 'giftInstitutions' record
+  institution_name TEXT NOT NULL,
+  category_name TEXT NOT NULL DEFAULT '',
+  district TEXT NOT NULL DEFAULT '',
+  beneficiaries INTEGER,
+  lines TEXT NOT NULL DEFAULT '[]', -- [{needId, giftId, gift, kind, qty}]
+  notes TEXT NOT NULL DEFAULT '',
+  ip_hash TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX sponsorships_inst ON sponsorships(institution_id, status);
+CREATE INDEX sponsorships_ip ON sponsorships(ip_hash, created_at);
+
+CREATE TABLE registrations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  status TEXT NOT NULL DEFAULT 'new', -- new, verified, rejected
+  institution_name TEXT NOT NULL,
+  category_name TEXT NOT NULL DEFAULT '',
+  district TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  contact_person TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL,
+  email TEXT NOT NULL DEFAULT '',
+  beneficiaries INTEGER,
+  needs TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  institution_ref INTEGER, -- items.id of the institution created from this sign-up
+  ip_hash TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX registrations_ip ON registrations(ip_hash, created_at);

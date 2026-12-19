@@ -87,6 +87,7 @@ export const getSite = cache(async () => {
     ourWorkPage: pageText(s.ourWorkPage),
     projectPage: pageText(s.projectPage),
     siteText: pageText(s.siteText),
+    joyboxPage: pageText(s.joyboxPage),
     founders: (s.founders ?? []) as { id: number; name: string; role: string; title: string; photo: string }[],
     chapters: (s.chapters ?? []) as { id: number; label: string; title: string; body: string; icon: string }[],
     expertise: (s.expertise ?? []) as { id: number; title: string; body: string }[],

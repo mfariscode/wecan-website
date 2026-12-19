@@ -40,3 +40,13 @@ Existing databases: `npx wrangler d1 execute wecan-cms --remote --file=migration
 ## Leaders & designations
 People live in **Projects → Leaders & bodies** (name, designation, constituency, photo). Projects and the Media & PR "Leaders we work with" list point at a leader, so a designation change or a newly elected MLA/MP is one edit; the public API fills `lead` from it. Deleting a leader, project or focus area that is still referenced is refused with a message listing what uses it.
 Existing databases: `npx wrangler d1 execute wecan-cms --remote --file=migrations/0003-leaders.sql` (adds `projects.leader_id`, creates the leaders from the current project leads and links them). Run it once, deploy the CMS, then the site.
+
+## Gift campaign (JOYBOX, `/joybox` and `/joybox/register`)
+Content (Gift campaign group): page text, beneficiary groups, gift catalogue (seeded from the campaign PDF), **Institutions** and **Institution needs** (one row per institution + gift + quantity). Institutions marked "Visible on site" with at least one need appear on `/joybox`; districts per group are derived from them.
+Public submissions land in two inboxes (Gift campaign > Sponsorships / Institution sign-ups): status, internal notes, CSV download, "Copy invitation" text, and "Approve & create institution" (creates a hidden institution to finish and publish).
+- `GET /api/v1/joybox`: public read model (needed / sponsored / remaining per gift, sponsor names). No phones, emails, venues or coordinators.
+- `POST /api/submit/sponsor`, `POST /api/submit/institution`: called from the browser; CORS allows only `SITE_URL`'s origin (plus localhost). Honeypot, 2s minimum fill time, 6 submissions per IP per hour, server-side quantity checks.
+- A sponsorship counts against an institution's need only once it is **confirmed**, **received** or **distributed**. Confirming more than is still needed is refused.
+- When the site moves to a custom domain, update `SITE_URL` in `cms/wrangler.jsonc` or the browser forms will be blocked by CORS.
+Existing databases: `npx wrangler d1 execute wecan-cms --remote --file=migrations/0005-gift-campaign.sql` (safe to re-run). Deploy order: migration, then CMS, then site.
+No institutions are seeded: add them once the client confirms the list. Never enter beneficiary names, only counts.

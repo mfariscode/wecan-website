@@ -61,6 +61,7 @@ function renderLogin(msg = "") {
 }
 
 // ---- shell ----
+const INBOX = [{ key: "sponsorships", label: "Sponsorships" }, { key: "registrations", label: "Institution sign-ups" }];
 function shell(activeKey, content) {
   const groups = [...new Set(schema.map((c) => c.group))];
   const nav = h("aside", {}, h("h1", {}, "We Can CMS"));
@@ -68,6 +69,7 @@ function shell(activeKey, content) {
   nav.append(h("h2", {}, "Content"));
   for (const g of groups) {
     nav.append(h("h2", {}, g));
+    if (g === "Gift campaign") for (const i of INBOX) nav.append(h("a", { class: i.key === activeKey ? "on" : "", onclick: () => (location.hash = `#/${i.key}`) }, i.label));
     for (const c of schema.filter((x) => x.group === g)) {
       nav.append(h("a", { class: c.key === activeKey ? "on" : "", onclick: () => (location.hash = `#/${c.key}`) }, c.label));
     }
@@ -214,6 +216,14 @@ function widget(f, value, set, ctx) {
     case "image": return imageField(f, value, set);
     case "list": { const t = h("textarea", {}); t.value = (value ?? []).join("\n"); t.addEventListener("input", () => set(t.value.split("\n").map((s) => s.trim()).filter(Boolean))); return t; }
     case "number": { const i = h("input", { type: "number", value: value ?? "" }); i.addEventListener("input", () => set(i.value === "" ? null : Number(i.value))); return i; }
+    case "select": {
+      const sel = h("select", {}, f.required ? h("option", { value: "" }, "Choose…") : null, (f.options ?? []).map((o) => h("option", { value: o }, o)));
+      sel.value = value ?? f.default ?? "";
+      set(sel.value);
+      sel.addEventListener("change", () => set(sel.value));
+      return sel;
+    }
+    case "boolean": { const cb = h("input", { type: "checkbox" }); cb.checked = !!value; cb.addEventListener("change", () => set(cb.checked)); return cb; }
     case "color": { const i = h("input", { type: "text", value: value ?? "", placeholder: "#102CD9" }); i.addEventListener("input", () => set(i.value)); return i; }
     case "category": {
       const cats = cache.categories ?? [];
@@ -321,7 +331,7 @@ async function renderForm(key, id) {
 }
 
 // ---- visual editor: the real site in an iframe, click anything to edit it ----
-const PAGES = [["Home", "/"], ["About", "/about"], ["Our Work", "/our-work"], ["Internship", "/internship"], ["Media & PR", "/media-pr"]];
+const PAGES = [["Home", "/"], ["About", "/about"], ["Our Work", "/our-work"], ["Internship", "/internship"], ["Media & PR", "/media-pr"], ["Share a Gift", "/joybox"], ["Register", "/joybox/register"]];
 let siteUrl = "";
 
 async function renderVisual() {
@@ -375,12 +385,92 @@ async function renderVisual() {
   go(path);
 }
 
+// ---- gift campaign inbox: sponsorships and institution sign-ups ----
+const when = (iso) => { const d = new Date(String(iso).replace(" ", "T") + "Z"); return isNaN(d) ? iso : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); };
+
+async function renderInbox(kind) {
+  const meta = INBOX.find((i) => i.key === kind);
+  const isSp = kind === "sponsorships";
+  let data = await api(`/api/admin/inbox/${kind}`);
+  let q = "", st = "";
+  const body = h("tbody");
+  const count = h("span", { class: "count" });
+  const search = h("input", { class: "search", type: "search", placeholder: "Search…", "aria-label": "Search" });
+  search.addEventListener("input", () => { q = search.value.trim().toLowerCase(); paint(); });
+  const sel = h("select", { class: "filter-sel", onchange: (e) => { st = e.target.value; paint(); } }, h("option", { value: "" }, "All statuses"), data.statuses.map((x) => h("option", { value: x }, x)));
+  const summary = (r) => isSp ? r.lines.map((l) => `${l.qty} × ${l.gift}`).join(", ") : [r.category_name, r.district].filter(Boolean).join(" · ");
+  const paint = () => {
+    body.replaceChildren();
+    const shown = data.rows.filter((r) => (!st || r.status === st) && (!q || Object.values(r).flat().map((v) => (v && typeof v === "object" ? JSON.stringify(v) : String(v))).join(" ").toLowerCase().includes(q)));
+    count.textContent = `${shown.length} of ${data.rows.length}`;
+    if (!shown.length) body.append(h("tr", {}, h("td", { class: "empty", colspan: 6 }, data.rows.length ? "No matches." : "Nothing yet.")));
+    for (const r of shown) body.append(h("tr", { onclick: () => openDetail(r) },
+      h("td", { class: "muted" }, when(r.created_at)),
+      h("td", { class: "name" }, isSp ? r.name : r.institution_name, isSp && r.anonymous ? h("span", { class: "tag" }, "anonymous") : null),
+      h("td", { class: "muted hide-s" }, isSp ? r.institution_name : r.contact_person),
+      h("td", { class: "muted hide-s" }, summary(r)),
+      h("td", {}, h("span", { class: `pill st-${r.status}` }, r.status)),
+      h("td", { class: "w-act" }, h("span", { class: "chev" }, "›"))));
+  };
+  const reload = async () => { data = await api(`/api/admin/inbox/${kind}`); paint(); };
+
+  const openDetail = (r) => {
+    const close = () => modal.remove();
+    const status = h("select", {}, data.statuses.map((x) => h("option", { value: x }, x)));
+    status.value = r.status;
+    const notes = h("textarea", {}); notes.value = r.notes || "";
+    const row = (k, v) => v === "" || v == null ? null : h("div", { class: "kv" }, h("span", {}, k), h("b", {}, String(v)));
+    const info = isSp ? [
+      row("Sponsor", r.name), row("Phone", r.phone), row("Email", r.email), row("Shown publicly as", r.anonymous ? "Anonymous" : r.name), row("About", r.bio),
+      row("Institution", r.institution_name), row("Group / district", [r.category_name, r.district].filter(Boolean).join(" · ")), row("Beneficiaries", r.beneficiaries),
+      h("div", { class: "kv" }, h("span", {}, "Gifts"), h("div", {}, r.lines.map((l) => h("div", {}, h("b", {}, `${l.qty} × `), l.gift, h("span", { class: "muted" }, ` (${l.kind})`))))),
+    ] : [
+      row("Institution", r.institution_name), row("Type", r.category_name), row("District", r.district), row("Address", r.address), row("Contact person", r.contact_person),
+      row("Phone", r.phone), row("Email", r.email), row("Beneficiaries", r.beneficiaries), row("Gifts wanted", r.needs),
+    ];
+    const save = h("button", { class: "btn", onclick: async () => {
+      try { await api(`/api/admin/inbox/${kind}/${r.id}`, { method: "PUT", body: { status: status.value, notes: notes.value } }); toast("Saved"); close(); reload(); }
+      catch (x) { toast(x.message, true); }
+    } }, "Save");
+    const extra = [];
+    if (isSp) extra.push(h("button", { class: "btn ghost", onclick: async () => {
+      try { const { text } = await api(`/api/admin/inbox/sponsorships/${r.id}/invitation`); await navigator.clipboard.writeText(text); toast("Invitation copied"); }
+      catch (x) { toast(x.message, true); }
+    } }, "Copy invitation"));
+    if (!isSp) extra.push(r.institution_ref
+      ? h("button", { class: "btn ghost", onclick: () => { close(); location.hash = `#/giftInstitutions/${r.institution_ref}`; } }, "Open institution")
+      : h("button", { class: "btn ghost", onclick: async () => {
+          try { const res = await api(`/api/admin/inbox/registrations/${r.id}/approve`, { method: "POST" }); toast("Institution created (hidden). Add its needs, then make it visible."); close(); location.hash = `#/giftInstitutions/${res.institutionId}`; }
+          catch (x) { toast(x.message, true); }
+        } }, "Approve & create institution"));
+    const del = h("button", { class: "btn danger", onclick: async () => {
+      if (!confirm("Delete this entry? This cannot be undone.")) return;
+      try { await api(`/api/admin/inbox/${kind}/${r.id}`, { method: "DELETE" }); toast("Deleted"); close(); reload(); } catch (x) { toast(x.message, true); }
+    } }, "Delete");
+    const modal = h("div", { class: "modal", onclick: (e) => e.target === modal && close() },
+      h("div", { class: "box" }, h("div", { class: "mh" }, h("b", {}, isSp ? r.name : r.institution_name), h("button", { class: "btn ghost", onclick: close }, "Close")),
+        h("div", { class: "mb detail" }, info, h("div", { class: "field" }, h("label", {}, "Status"), status), h("div", { class: "field" }, h("label", {}, "Internal notes"), notes),
+          h("div", { class: "bar" }, save, extra, h("span", { class: "sp" }), del))));
+    document.body.append(modal);
+  };
+
+  paint();
+  shell(kind, [
+    h("div", { class: "head" }, h("h2", {}, meta.label), h("a", { class: "btn ghost", href: `/api/admin/inbox/${kind}?format=csv` }, "Download CSV")),
+    h("div", { class: "toolbar" }, h("div", { class: "search-wrap" }, search), sel, h("span", { class: "sp" }), count),
+    h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Received"), h("th", {}, isSp ? "Sponsor" : "Institution"), h("th", { class: "hide-s" }, isSp ? "Institution" : "Contact"), h("th", { class: "hide-s" }, isSp ? "Gifts" : "Group · district"), h("th", { class: "w-status" }, "Status"), h("th", { class: "w-act" }))),
+      body)),
+  ]);
+}
+
 // ---- router ----
 async function route() {
   const [, key, id] = location.hash.split("/");
   renderVisual.cleanup?.();
   try {
     if (!key || key === "visual") return await renderVisual();
+    if (INBOX.some((i) => i.key === key)) return await renderInbox(key);
     if (id) await renderForm(key, decodeURIComponent(id));
     else await renderList(key);
   } catch (x) { if (x.message !== "Signed out") toast(x.message, true); }
