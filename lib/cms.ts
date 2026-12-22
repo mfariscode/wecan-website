@@ -94,7 +94,8 @@ export const getSite = cache(async () => {
     internshipHighlights: (s.internshipHighlights ?? []) as { id: number; value: string; title: string; body: string }[],
     internshipPerks: (s.internshipPerks ?? []) as { id: number; text: string }[],
     contact: s.contact as { id: number; phone: string; phoneHref: string; email: string },
-    navItems: s.nav as { href: string; label: string }[],
+    // The campaign link disappears from the menu and footer while the campaign is closed.
+    navItems: (s.nav as { href: string; label: string }[]).filter((n) => !(s.joyboxPage?.campaignStatus === "Closed" && n.href.startsWith("/joybox"))),
     socials: s.socials as { href: string; label: string }[],
     stats: s.stats as { id: number; value: string; label: string }[],
     stages: s.stages as { id: number; n: string; title: string; body: string }[],

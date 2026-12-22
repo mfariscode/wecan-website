@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import InstitutionForm from "@/components/joybox/InstitutionForm";
+import ClosedNotice from "@/components/joybox/ClosedNotice";
 import PageHero from "@/components/PageHero";
 import SiteFooter from "@/components/SiteFooter";
 import { getSite } from "@/lib/cms";
@@ -15,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RegisterInstitution() {
   const [{ joyboxPage: page }, data] = await Promise.all([getSite(), getJoybox()]);
   const t = Object.fromEntries(Object.entries(page)) as Record<string, string>;
+  if (!data.open) return <ClosedNotice t={t} id={page.id} />;
   return (
     <>
       <main>

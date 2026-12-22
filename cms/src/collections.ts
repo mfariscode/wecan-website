@@ -332,8 +332,11 @@ export const collections: Collection[] = [
   {
     key: "joyboxPage", label: "Page text", singular: "page text", group: "Gift campaign", table: "items", title: "heroTitle", single: true,
     fields: [
-      { key: "campaignStatus", label: "Campaign status", type: "select", options: ["Open", "Closed"], default: "Open", help: "Closed hides the sponsor form and stops new sponsorships and sign-ups." },
-      t("closedMessage", "Message when campaign is closed", "Thank you for your interest. This campaign is now closed. Please check back for the next one.", "textarea"),
+      { key: "campaignStatus", label: "Campaign pages (/joybox and /joybox/register)", type: "select", options: ["Open", "Closed"], default: "Open", help: "Open: both pages work. Closed: both pages show the notice below instead of the forms, the “Share a Gift” menu link is hidden and new submissions are refused." },
+      t("closedEyebrow", "Closed notice: small heading", "Christmas & New Year giving initiative"),
+      t("closedTitle", "Closed notice: heading", "This campaign is not open right now"),
+      t("closedMessage", "Closed notice: text", "Thank you for your interest. This campaign is now closed. Please check back for the next one.", "textarea"),
+      t("closedButton", "Closed notice: button", "Back to home"),
       t("heroEyebrow", "Hero: small heading", "Christmas & New Year giving initiative"),
       t("heroTitle", "Hero: heading", "Bring the joy of Christmas and New Year to those who need it most"),
       t("heroLead", "Hero: intro", "JOYBOX lets you sponsor thoughtful gifts for children, senior citizens and persons with disabilities, so that they can celebrate the season with comfort and happiness. A small gift, chosen with care, tells someone that they are remembered.", "textarea"),
