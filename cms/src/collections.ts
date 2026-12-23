@@ -315,6 +315,7 @@ export const collections: Collection[] = [
       t("clientsEyebrow", "Clients: small heading", "Clients"),
       t("clientsTitle", "Clients section heading", "Key projects and clients"),
       t("leadersTitle", "Leaders list heading", "Leaders & representatives"),
+      { key: "leaders", label: "Leaders we work with", type: "refs", ref: "leaders", help: "Tick every leader to list under the heading above. Name, designation and constituency come from Leaders & bodies (shown in that order). Add new people there first." },
       t("bodiesTitle", "Government bodies list heading", "Government bodies & institutions"),
       t("campaignEyebrow", "Campaign: small heading", "Campaigns"),
       t("campaignTitle", "Campaign heading", "Election campaigning & candidate profiling"),
@@ -325,7 +326,6 @@ export const collections: Collection[] = [
     ],
   },
   { key: "mediaServices", label: "Services", singular: "service", group: "Media & PR", table: "items", title: "title", ordered: true, fields: [{ key: "title", label: "Title", type: "text", required: true }, { key: "body", label: "Description", type: "textarea" }] },
-  { key: "mediaLeaders", label: "Leaders we work with", singular: "leader", group: "Media & PR", table: "items", title: "leader", subtitle: "role", ordered: true, fields: [{ key: "leader", label: "Leader", type: "ref", ref: "leaders", required: true, help: "Name, designation and photo come from Leaders & bodies." }, { key: "role", label: "Role text (optional)", type: "text", help: "Leave empty to show the leader's designation and constituency." }] },
   { key: "mediaBodies", label: "Local bodies (media work)", singular: "body", group: "Media & PR", table: "items", title: "name", subtitle: "work", ordered: true, fields: [{ key: "name", label: "Name", type: "text", required: true }, { key: "work", label: "Work done", type: "text" }] },
   { key: "campaignBodies", label: "Campaign bodies", singular: "body", group: "Media & PR", table: "items", title: "name", ordered: true, fields: [{ key: "name", label: "Name", type: "text", required: true }] },
   // ---- Gift campaign (JOYBOX): content. Sponsorships and institution sign-ups live in their own inbox screens. ----

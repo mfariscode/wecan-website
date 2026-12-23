@@ -272,3 +272,11 @@ UPDATE projects SET leader_id = (SELECT id FROM items WHERE collection='leaders'
 
 -- Media & PR leaders now point at a leader record (name/designation come from it)
 UPDATE items SET data = json_object('leader', (SELECT l.id FROM items l WHERE l.collection='leaders' AND json_extract(l.data,'$.name')=json_extract(items.data,'$.name')), 'role', '') WHERE collection='mediaLeaders';
+
+-- Media & PR leaders are a tick list on the Media & PR page text (see migrations/0006-media-leaders-ticks.sql)
+UPDATE items SET data = json_set(data, '$.leaders', (
+  SELECT json_group_array(CAST(json_extract(m.data, '$.leader') AS TEXT))
+  FROM (SELECT data FROM items WHERE collection = 'mediaLeaders' AND json_extract(data, '$.leader') IS NOT NULL ORDER BY sort, id) m
+))
+WHERE collection = 'mediaPage';
+DELETE FROM items WHERE collection = 'mediaLeaders';

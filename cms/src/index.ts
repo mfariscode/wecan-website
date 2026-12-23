@@ -388,12 +388,11 @@ function resolveLeaders(site: Record<string, unknown>) {
     const l = p.leader_id == null ? undefined : leaders.get(String(p.leader_id));
     if (l) { p.lead = label(l); p.leader = { id: l.id, name: l.name, designation: l.designation, area: l.area, photo: l.photo }; }
   }
-  site.mediaLeaders = ((site.mediaLeaders ?? []) as Row[]).flatMap((m) => {
-    const l = leaders.get(String(m.leader));
-    if (!l) return []; // leader deleted or hidden
-    const role = m.role || [l.designation, l.area].filter(Boolean).join(", ");
-    return [{ id: m.id, name: l.name, role, photo: l.photo }];
-  });
+  // Media & PR page ticks leaders; list them in Leaders & bodies order. Deleted or hidden leaders drop out.
+  const picked = new Set((((site.mediaPage as Row | null)?.leaders ?? []) as unknown[]).map(String));
+  site.mediaLeaders = [...leaders.values()].filter((l) => picked.has(String(l.id))).map((l) => ({
+    id: l.id, name: l.name, role: [l.designation, l.area].filter(Boolean).join(", "), photo: l.photo,
+  }));
 }
 
 function withCache(c: { header: (k: string, v: string) => void }) {

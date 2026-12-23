@@ -50,7 +50,7 @@ export default async function MediaPR() {
               <div>
                 <h3 {...ed("mediaPage", mediaPage.id)} className="label" style={{ marginBottom: 12 }}>{mediaPage.leadersTitle}</h3>
                 {mediaLeaders.map((l) => (
-                  <div key={l.id} {...ed("mediaLeaders", l.id)} className="client-row"><strong>{l.name}</strong><span>{l.role}</span></div>
+                  <div key={l.id} {...ed("mediaPage", mediaPage.id)} className="client-row"><strong>{l.name}</strong><span>{l.role}</span></div>
                 ))}
                 <div className="client-end" />
               </div>
