@@ -325,7 +325,7 @@ async function formView(key, id, opts) {
 async function renderForm(key, id) {
   const c = col(key);
   let v;
-  try { v = await formView(key, id, { onDone: (saved) => { if (c.single && saved) renderForm(key, "x"); else location.hash = `#/${key}`; } }); }
+  try { v = await formView(key, id, { onDone: (saved) => { if (c.single && saved) renderList(key); else location.hash = `#/${key}`; } }); }
   catch (x) { toast(x.message, true); return (location.hash = `#/${key}`); }
   shell(key, [h("div", { class: "head" }, h("h2", {}, v.title)), v.el]);
 }
